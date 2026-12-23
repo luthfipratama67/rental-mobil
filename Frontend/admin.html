@@ -1,41 +1,344 @@
 <!doctype html>
 <html lang="id">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin — Armada Pratama</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="tema.js"></script>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body class="bg-slate-100 font-sans text-slate-900">
-  <div id="login" class="flex min-h-screen items-center justify-center bg-slate-950 p-4">
-    <form id="formLogin" class="w-full max-w-sm animate-muncul rounded-3xl bg-white p-8">
-      <h1 class="text-2xl font-extrabold">Masuk Admin</h1>
-      <p class="mb-5 mt-1 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Masuk dengan PIN admin.</p>
-      <input type="password" class="input" name="pin" placeholder="PIN" required aria-label="PIN">
-      <button class="btn btn-gelap mt-4 w-full">Masuk</button>
-      <a href="index.html" class="mt-4 block text-center text-sm text-slate-500">← Kembali ke situs</a>
-    </form>
-  </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin — Armada Pratama</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="tema.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="bg-slate-100 font-sans text-slate-900">
+    <div
+      id="login"
+      class="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10"
+    >
+      <div
+        class="grid w-full max-w-5xl overflow-hidden rounded-3xl bg-white shadow-2xl md:grid-cols-2"
+      >
+        <!-- PANEL KIRI -->
+        <div
+          class="relative hidden flex-col justify-between overflow-hidden bg-slate-900 p-10 text-white md:flex"
+        >
+          <div
+            class="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-amber-400/10 blur-3xl"
+          ></div>
+          <div
+            class="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-blue-500/10 blur-3xl"
+          ></div>
 
-  <div id="app" style="display:none" class="min-h-screen md:flex">
-    <aside class="bg-slate-950 p-4 text-white md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto">
-      <p class="mb-4 text-lg font-extrabold">Jalan<span class="text-amber-400">Terus</span> Admin</p>
-      <nav id="menu" class="flex gap-1 overflow-x-auto md:flex-col"></nav>
-    </aside>
-    <main class="min-w-0 flex-1 p-4 md:p-8">
-      <div class="mb-6 flex items-center justify-between gap-3">
-        <h1 id="judul" class="text-2xl font-extrabold"></h1>
-        <button id="segarkan" class="btn btn-garis">↻ Muat ulang</button>
+          <div class="relative z-10">
+            <div class="flex items-center gap-3">
+              <div
+                class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400 text-2xl font-extrabold text-slate-950"
+              >
+                AP
+              </div>
+              <div>
+                <h2 class="text-xl font-extrabold">
+                  Armada<span class="text-amber-400">Pratama</span>
+                </h2>
+                <p class="text-xs text-slate-400">Transportation Management</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative z-10">
+            <span
+              class="rounded-full border border-amber-400/30 bg-amber-400/10 px-4 py-2 text-xs font-bold tracking-widest text-amber-400"
+            >
+              ADMINISTRATOR PANEL
+            </span>
+
+            <h1 class="mt-7 text-4xl font-extrabold leading-tight">
+              Kelola Armada<br />
+              Lebih Mudah<br />
+              dan Terorganisir.
+            </h1>
+
+            <p class="mt-5 max-w-sm text-sm leading-7 text-slate-400">
+              Sistem manajemen rental kendaraan dan bus untuk mengelola
+              pemesanan, jadwal, kendaraan, pembayaran, serta pelanggan.
+            </p>
+
+            <div class="mt-10 flex items-center gap-3">
+              <div class="h-1 w-12 rounded-full bg-amber-400"></div>
+              <span
+                class="text-xs font-semibold tracking-widest text-slate-400"
+              >
+                ARMADA PRATAMA SYSTEM
+              </span>
+            </div>
+          </div>
+
+          <div class="relative z-10 text-xs text-slate-500">
+            © 2026 Armada Pratama. All rights reserved.
+          </div>
+        </div>
+
+        <!-- PANEL KANAN -->
+        <div class="flex items-center justify-center px-6 py-12 sm:px-12">
+          <div class="w-full max-w-sm">
+            <div class="mb-8 md:hidden">
+              <div
+                class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-950 text-xl font-extrabold text-amber-400"
+              >
+                AP
+              </div>
+              <h2
+                class="mt-3 text-center text-xl font-extrabold text-slate-900"
+              >
+                Armada<span class="text-amber-500">Pratama</span>
+              </h2>
+            </div>
+
+            <div class="mb-8">
+              <p
+                class="text-sm font-bold uppercase tracking-widest text-amber-500"
+              >
+                Welcome Back
+              </p>
+
+              <h2 class="mt-2 text-3xl font-extrabold text-slate-900">
+                Login Admin
+              </h2>
+
+              <p class="mt-2 text-sm leading-6 text-slate-500">
+                Silakan masuk menggunakan akun administrator Anda.
+              </p>
+            </div>
+
+            <form id="formLogin" class="space-y-5">
+              <div>
+                <label
+                  for="username"
+                  class="mb-2 block text-sm font-bold text-slate-700"
+                >
+                  Username
+                </label>
+
+                <div class="relative">
+                  <span
+                    class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M5 21a7 7 0 0 1 14 0" />
+                    </svg>
+                  </span>
+
+                  <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    class="input !rounded-xl !py-3 !pl-12"
+                    placeholder="Masukkan username"
+                    autocomplete="username"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div class="mb-2 flex items-center justify-between">
+                  <label
+                    for="password"
+                    class="text-sm font-bold text-slate-700"
+                  >
+                    PIN / Password
+                  </label>
+                </div>
+
+                <div class="relative">
+                  <span
+                    class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <rect x="3" y="11" width="18" height="11" rx="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                  </span>
+
+                  <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="input !rounded-xl !py-3 !pl-12 !pr-12"
+                    placeholder="Masukkan password"
+                    autocomplete="current-password"
+                    required
+                  />
+
+                  <button
+                    type="button"
+                    id="lihatPassword"
+                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-800"
+                    aria-label="Tampilkan password"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"
+                      />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                class="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 py-3.5 font-extrabold text-slate-950 shadow-lg shadow-amber-400/20 transition hover:-translate-y-0.5 hover:bg-amber-300 active:translate-y-0"
+              >
+                Masuk Dashboard
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
+            </form>
+
+            <div
+              class="mt-7 flex items-center justify-center gap-2 text-xs text-slate-400"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              Halaman khusus administrator
+            </div>
+          </div>
+        </div>
       </div>
-      <div id="isi"></div>
-    </main>
-  </div>
+    </div>
 
-  <script src="config.js"></script>
-  <script src="common.js"></script>
-  <script src="admin.js"></script>
-</body>
+    <script>
+      const tombolPassword = document.getElementById("lihatPassword");
+      const inputPassword = document.getElementById("password");
+
+      tombolPassword.addEventListener("click", () => {
+        const tersembunyi = inputPassword.type === "password";
+
+        inputPassword.type = tersembunyi ? "text" : "password";
+        tombolPassword.setAttribute(
+          "aria-label",
+          tersembunyi ? "Sembunyikan password" : "Tampilkan password",
+        );
+      });
+    </script>
+
+    <div id="app" style="display: none" class="min-h-screen md:flex">
+      <aside
+        class="flex min-h-screen flex-col bg-slate-950 p-4 text-white md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0"
+      >
+        <!-- Logo -->
+        <div class="mb-6 border-b border-slate-800 pb-5">
+          <p class="text-lg font-extrabold">
+            Armada<span class="text-amber-400">Pratama</span> Admin
+          </p>
+          <p class="mt-1 text-xs text-slate-400">Administrator Dashboard</p>
+        </div>
+
+        <!-- Menu navigasi -->
+        <nav
+          id="menu"
+          class="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden"
+        ></nav>
+        <!-- Tombol Logout -->
+        <div class="mt-6 border-t border-slate-800 pt-4">
+          <button
+            id="logout"
+            type="button"
+            class="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-red-400 transition hover:bg-red-500/10 hover:text-red-300"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <path d="M16 17l5-5-5-5" />
+              <path d="M21 12H9" />
+            </svg>
+            Logout
+          </button>
+
+          <p class="mt-4 text-center text-xs text-slate-600">
+            © 2026 Armada Pratama
+          </p>
+        </div>
+      </aside>
+
+      <main class="min-w-0 flex-1 p-4 md:p-8">
+        <div class="mb-6 flex items-center justify-between gap-3">
+          <h1 id="judul" class="text-2xl font-extrabold"></h1>
+          <button id="segarkan" class="btn btn-garis">↻ Muat ulang</button>
+        </div>
+        <div id="isi"></div>
+      </main>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="common.js"></script>
+    <script src="admin.js"></script>
+  </body>
 </html>

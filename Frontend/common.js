@@ -46,9 +46,10 @@ const linkWA = (nomor, pesan) => `https://wa.me/${normalWA(nomor)}?text=${encode
 const gambarAman = (u) => (/^(https?:\/\/|data:image\/)/i.test(u || "") ? u : "");
 
 const WARNA = {
+  terverifikasi: "bg-emerald-100 text-emerald-800",
   menunggu: "bg-amber-100 text-amber-800", menunggu_verifikasi: "bg-sky-100 text-sky-800",
-  dikonfirmasi: "bg-emerald-100 text-emerald-800", lunas: "bg-emerald-100 text-emerald-800",
-  tersedia: "bg-emerald-100 text-emerald-800", aktif: "bg-emerald-100 text-emerald-800",
+  dikonfirmasi: "bg-emerald-100 text-emerald-800", terverifikasi: "bg-emerald-100 text-emerald-800",
+  nonaktif: "bg-slate-100 text-slate-700", aktif: "bg-emerald-100 text-emerald-800",
   berlangsung: "bg-indigo-100 text-indigo-800", selesai: "bg-slate-200 text-slate-700",
   ditolak: "bg-rose-100 text-rose-800", dibatalkan: "bg-rose-100 text-rose-800",
 };
@@ -109,4 +110,11 @@ function kompresGambar(file, batas = 80000) {
     img.onerror = () => reject(new Error("Gambar tidak bisa dibaca"));
     img.src = URL.createObjectURL(file);
   });
+}
+
+// Penomoran kursi bus: baris 2-2, lalu 5 kursi berderet (A-E) paling belakang.
+function nomorKursi(n) {
+  const depan = n >= 9 ? n - 5 : n;
+  return Array.from({ length: n }, (_, i) =>
+    i < depan ? Math.floor(i / 4) + 1 + "ABCD"[i % 4] : Math.ceil(depan / 4) + 1 + "ABCDE"[i - depan]);
 }

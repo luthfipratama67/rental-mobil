@@ -152,7 +152,16 @@ const tabel = {
     ],
   },
 };
+// ================================
+// VALIDASI STATUS PEMBAYARAN
+// ================================
 
+const STATUS_PEMBAYARAN = [
+  "belum_bayar",
+  "menunggu_verifikasi",
+  "terverifikasi",
+  "ditolak",
+];
 // ================================
 // FUNGSI GENERIC CRUD
 // ================================
@@ -229,7 +238,16 @@ function buatCRUD(namaTabel, konfigurasi) {
   app.post(`/api/${namaTabel}`, async (req, res) => {
     try {
       const data = req.body;
-
+    if (
+  namaTabel === "pembayaran" &&
+  data.status_pembayaran &&
+  !STATUS_PEMBAYARAN.includes(data.status_pembayaran)
+) {
+  return res.status(400).json({
+    pesan: "Status pembayaran tidak valid",
+    status_diizinkan: STATUS_PEMBAYARAN,
+  });
+}
       const kolomMasuk = kolom.filter(
         (namaKolom) =>
           Object.prototype.hasOwnProperty.call(data, namaKolom)
@@ -263,13 +281,19 @@ function buatCRUD(namaTabel, konfigurasi) {
         data: hasil.rows[0],
       });
     } catch (error) {
-      console.error(error);
+  console.error("ERROR PEMBAYARAN:", {
+    pesan: error.message,
+    kode: error.code,
+    detail: error.detail,
+    constraint: error.constraint,
+  });
 
-      res.status(400).json({
-        pesan: "Gagal menambahkan data",
-        error: error.message,
-      });
-    }
+  res.status(400).json({
+    pesan: "Gagal menambahkan data",
+    error: error.message,
+    detail: error.detail,
+  });
+}
   });
 
   // ----------------------------
@@ -280,7 +304,16 @@ function buatCRUD(namaTabel, konfigurasi) {
     try {
       const { id: nilaiId } = req.params;
       const data = req.body;
-
+      if (
+  namaTabel === "pembayaran" &&
+    data.status_pembayaran !== undefined &&
+    !STATUS_PEMBAYARAN.includes(data.status_pembayaran))   
+      {
+        return res.status(400).json({
+          pesan: "Status pembayaran tidak valid",
+          status_diizinkan: STATUS_PEMBAYARAN,
+        });
+      }
       if (!/^\d+$/.test(nilaiId)) {
         return res.status(400).json({
           pesan: "ID harus berupa angka",
@@ -328,14 +361,24 @@ function buatCRUD(namaTabel, konfigurasi) {
         pesan: "Data berhasil diperbarui",
         data: hasil.rows[0],
       });
-    } catch (error) {
-      console.error(error);
+   } catch (error) {
+  console.error("ERROR UPDATE:", {
+    tabel: namaTabel,
+    id: req.params.id,
+    body: req.body,
+    pesan: error.message,
+    kode: error.code,
+    detail: error.detail,
+    constraint: error.constraint,
+  });
 
-      res.status(400).json({
-        pesan: "Gagal memperbarui data",
-        error: error.message,
-      });
-    }
+  res.status(400).json({
+    pesan: "Gagal memperbarui data",
+    error: error.message,
+    detail: error.detail,
+    constraint: error.constraint,
+  });
+}
   });
 
   // ----------------------------
@@ -379,9 +422,6 @@ function buatCRUD(namaTabel, konfigurasi) {
     }
   });
 }
-// ================================
-// LOGIN ADMINISTRATOR
-// ================================
 
 // ================================
 // LOGIN ADMINISTRATOR
@@ -427,8 +467,6 @@ app.post("/api/login", async (req, res) => {
     res.status(500).json({ pesan: "Terjadi kesalahan pada server." });
   }
 });
-
-
 
 
 

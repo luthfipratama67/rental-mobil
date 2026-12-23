@@ -20,7 +20,7 @@ const foto = (k, kelas) =>
     : `<div class="${kelas} flex w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-600 text-7xl transition duration-500 group-hover:scale-110">${jenisDari(k) === "bus" ? "🚌" : "🚗"}</div>`;
 
 const hargaBus = (k) => {
-  const h = D.jadwal_bus.filter((j) => j.id_kendaraan == k.id_kendaraan && j.status === "tersedia").map((j) => Number(j.harga_per_kursi));
+  const h = D.jadwal_bus.filter((j) => j.id_kendaraan == k.id_kendaraan && j.status === "aktif").map((j) => Number(j.harga_per_kursi));
   return h.length ? `${rupiah(Math.min(...h))}<small class="font-medium text-slate-500">/kursi</small>` : '<small class="text-slate-500">Belum ada jadwal</small>';
 };
 
@@ -60,7 +60,7 @@ function formPesan(id) {
   const a = 1 + Math.floor(Math.random() * 9), b = 1 + Math.floor(Math.random() * 9);
   F = { k, bus, kursi: new Map(), captcha: a + b, dibuka: Date.now(), total: 0, jadwal: null };
   const jadwal = D.jadwal_bus
-    .filter((j) => j.id_kendaraan == id && j.status === "tersedia" && tgl(j.tanggal_berangkat) >= hariIni())
+    .filter((j) => j.id_kendaraan == id && j.status === "aktif" && tgl(j.tanggal_berangkat) >= hariIni())
     .sort((x, y) => (tgl(x.tanggal_berangkat) + x.jam_berangkat).localeCompare(tgl(y.tanggal_berangkat) + y.jam_berangkat));
   F.daftarJadwal = jadwal;
   const rute = D.rute.filter((r) => jadwal.some((j) => j.id_rute == r.id_rute));
@@ -76,9 +76,8 @@ function formPesan(id) {
           ${f("Tanggal berangkat", '<select class="input" id="tanggal" required disabled><option value="">Pilih rute dulu</option></select>')}
         </div>
         ${f("Jadwal", '<select class="input" id="jadwal" required disabled><option value="">Pilih tanggal dulu</option></select>')}
-        <div id="denah" aria-live="polite"></div>
         ${f("Titik penjemputan", '<input class="input" name="lokasi_jemput" required maxlength="100" placeholder="Terminal / alamat">')}`
-        : '<p class="rounded-xl bg-amber-50 p-4">Belum ada jadwal tersedia untuk bus ini.</p>')
+        : '<p class="rounded-xl bg-amber-50 p-4">Belum ada jadwal tersedia untuk bus ini.</p>') + '<div id="denah" aria-live="polite"></div>'
       : `
         <div class="grid gap-3 sm:grid-cols-2">
           ${f("Tanggal mulai", `<input type="date" class="input" name="tanggal_mulai" min="${hariIni()}" required>`)}
@@ -95,8 +94,11 @@ function formPesan(id) {
         ${f("Email (opsional)", '<input type="email" class="input" name="email" maxlength="100">')}
       </fieldset>
       <fieldset class="space-y-3"><legend class="mb-2 font-extrabold text-amber-600">3. Pembayaran</legend>
-        ${f("Metode", '<select class="input" name="metode"><option value="transfer_bank">Transfer bank (manual)</option><option value="qris">QRIS (manual)</option><option value="tunai">Tunai saat penjemputan</option></select>')}
-        <input name="website" tabindex="-1" autocomplete="off" class="absolute -left-[9999px]" aria-hidden="true">
+      <select class="input" name="metode">
+        <option value="transfer">Transfer bank (manual)</option>
+        <option value="tunai">Tunai saat penjemputan</option>
+      </select>
+      <input name="website" tabindex="-1" autocomplete="off" class="absolute -left-[9999px]" aria-hidden="true">
         ${f(`Verifikasi anti-bot: ${a} + ${b} = ?`, '<input class="input" name="captcha" required inputmode="numeric">')}
       </fieldset>
       <div class="rounded-2xl bg-slate-950 p-5 text-white">
@@ -113,7 +115,15 @@ function formPesan(id) {
 
 function pasangPilihanBus() {
   const rute = $("#rute"), tanggal = $("#tanggal"), jadwal = $("#jadwal");
-  const kosongkan = () => { F.kursi.clear(); F.jadwal = null; $("#denah").innerHTML = ""; hitung(); };
+  const kosongkan = () => {
+  F.kursi.clear();
+  F.jadwal = null;
+
+  // Sembunyikan denah sampai jadwal dipilih
+  $("#denah").innerHTML = "";
+
+  hitung();
+};
   const opsi = (el, teks, list) => {
     el.innerHTML = `<option value="">${teks}</option>` + list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
     el.disabled = !list.length;
@@ -143,28 +153,100 @@ async function kursiTerisi(idJadwal) {
   return new Set(detailKursi.filter((d) => d.id_jadwal == idJadwal && !batal.has(String(d.id_pemesanan))).map((d) => String(d.id_kursi)));
 }
 
-async function denahKursi() {
-  const id = F.jadwal.id_jadwal, wadah = $("#denah");
-  wadah.innerHTML = '<div class="h-40 animate-pulse rounded-2xl bg-slate-100"></div>';
-  try {
-    const [semua, terisi] = await Promise.all([api("kursi"), kursiTerisi(id)]);
-    if (F.jadwal?.id_jadwal != id) return; // jadwal sudah diganti
-    const kursi = semua
-      .filter((s) => s.id_kendaraan == F.k.id_kendaraan)
-      .sort((x, y) => String(x.nomor_kursi).localeCompare(String(y.nomor_kursi), "id", { numeric: true }));
-    if (!kursi.length) return (wadah.innerHTML = '<p class="rounded-xl bg-amber-50 p-4">Denah kursi belum dibuat admin.</p>');
-    wadah.innerHTML = `
-      <p class="mb-2 text-sm font-bold">Pilih nomor kursi (maks. ${CONFIG.MAKS_KURSI}) — tersisa ${kursi.filter((s) => !terisi.has(String(s.id_kursi))).length}</p>
-      <div class="mx-auto w-fit animate-muncul rounded-t-[3rem] rounded-b-2xl border-4 border-slate-300 bg-slate-100 p-4">
-        <div class="mb-4 flex justify-between border-b-2 border-dashed border-slate-300 pb-3 text-xs font-bold text-slate-500"><span>PINTU</span><span>🛞 SOPIR</span></div>
-        <div class="grid grid-cols-[repeat(2,2.75rem)_1.5rem_repeat(2,2.75rem)] gap-2">
-          ${kursi.map((s, i) => `${i % 4 === 2 ? "<span></span>" : ""}<button type="button" class="kursi" data-kursi="${esc(s.id_kursi)}" data-no="${esc(s.nomor_kursi)}" aria-pressed="false" ${terisi.has(String(s.id_kursi)) ? "disabled" : ""}>${esc(s.nomor_kursi)}</button>`).join("")}
-        </div>
+function gambarDenah(kursi, terisi, judul, pratinjau = false) {
+  // 5 kursi terakhir menjadi deret belakang
+  const depan = kursi.length >= 9 ? kursi.length - 5 : kursi.length;
+  const tombol = (s) => `<button type="button" class="kursi" ${pratinjau ? "disabled" : `data-kursi="${esc(s.id_kursi)}"`} data-no="${esc(s.nomor_kursi)}" aria-pressed="false" ${terisi.has(String(s.id_kursi)) ? "disabled" : ""}>${esc(s.nomor_kursi)}</button>`;
+  const pintu = '<div class="col-span-5 flex py-1"><span class="rounded-r-lg border-l-4 border-amber-500 bg-amber-100 px-2 py-2 text-[10px] font-bold text-amber-800">🚪 PINTU BELAKANG</span></div>';
+  return `
+    <p class="mb-2 text-sm font-bold">${judul}</p>
+    <div class="mx-auto w-fit animate-muncul rounded-t-[3rem] rounded-b-2xl border-4 border-slate-300 bg-slate-100 p-3 ${pratinjau ? "pratinjau" : ""}">
+      <div class="mb-4 flex justify-between border-b-2 border-dashed border-slate-300 px-2 pb-3 pt-1 text-xs font-bold text-slate-500"><span>🚪 PINTU DEPAN</span><span>🛞 SOPIR</span></div>
+      <div class="grid grid-cols-[repeat(5,2.75rem)] gap-2">
+        ${kursi.slice(0, depan).map((s, i) => (i % 4 === 2 ? "<span></span>" : "") + tombol(s)).join("")}
+        ${depan < kursi.length ? pintu + kursi.slice(depan).map(tombol).join("") : ""}
       </div>
-      <p class="mt-3 flex justify-center gap-4 text-xs text-slate-500"><span>⬜ Kosong</span><span>🟧 Dipilih</span><span>◼️ Terisi</span></p>`;
-  } catch (e) {
-    wadah.innerHTML = `<p class="text-rose-600">${esc(e.message)}</p>`;
-  }
+    </div>
+    ${pratinjau ? "" : '<p class="mt-3 flex justify-center gap-4 text-xs text-slate-500"><span>⬜ Kosong</span><span>🟧 Dipilih</span><span>◼️ Terisi</span></p>'}`;
+}
+
+// Tata letak sementara dari kapasitas, sebelum jadwal dipilih
+function pratinjauDenah() {
+  const kursi = nomorKursi(Number(F.k.kapasitas) || 0).map((no) => ({ nomor_kursi: no }));
+  $("#denah").innerHTML = gambarDenah(kursi, new Set(), "Denah kursi (pilih jadwal untuk memilih kursi)", true);
+}
+
+
+async function denahKursi() {
+    const id = F.jadwal.id_jadwal;
+    const wadah = $("#denah");
+
+    wadah.innerHTML = `
+        <div class="rounded-xl bg-slate-100 p-5 text-center">
+            Memuat denah kursi...
+        </div>
+    `;
+
+    try {
+        const [semua, terisi] = await Promise.all([
+            api("kursi"),
+            kursiTerisi(id)
+        ]);
+
+        // Pastikan jadwal belum berubah
+        if (F.jadwal?.id_jadwal != id) return;
+
+        // Ambil kursi milik bus yang dipilih
+        const kursi = semua
+            .filter(s =>
+                String(s.id_kendaraan) ===
+                String(F.k.id_kendaraan)
+            )
+            .sort((a, b) =>
+                String(a.nomor_kursi).localeCompare(
+                    String(b.nomor_kursi),
+                    "id",
+                    { numeric: true }
+                )
+            );
+
+        console.log("ID Bus:", F.k.id_kendaraan);
+        console.log("ID Jadwal:", id);
+        console.log("Semua kursi:", semua);
+        console.log("Kursi bus:", kursi);
+        console.log("Kursi terisi:", terisi);
+
+        if (!kursi.length) {
+            wadah.innerHTML = `
+                <div class="rounded-xl bg-amber-50 p-4 text-amber-800">
+                    <b>Denah kursi belum tersedia.</b>
+                    <p class="mt-1 text-sm">
+                        Admin perlu membuat kursi untuk bus ini.
+                    </p>
+                </div>
+            `;
+            return;
+        }
+
+        wadah.innerHTML = gambarDenah(
+            kursi,
+            terisi,
+            `Pilih kursi (maks. ${CONFIG.MAKS_KURSI}) —
+            tersisa ${kursi.filter(
+                s => !terisi.has(String(s.id_kursi))
+            ).length}`
+        );
+
+    } catch (e) {
+        console.error("Gagal memuat denah:", e);
+
+        wadah.innerHTML = `
+            <div class="rounded-xl bg-rose-50 p-4 text-rose-700">
+                Gagal memuat denah kursi.
+                <p class="text-sm">${esc(e.message)}</p>
+            </div>
+        `;
+    }
 }
 
 function hariSewa(a, b) {
@@ -246,16 +328,17 @@ async function kirim(e) {
       tujuan: F.bus ? r.kota_tujuan : v.tujuan.trim(),
       jumlah_penumpang: F.bus ? F.kursi.size : Number(v.jumlah_penumpang),
       total_harga: F.total,
-      status_pemesanan: "menunggu",
-    });
+status_pemesanan: "menunggu_pembayaran",    });
     dibuat.push(`pemesanan/${pesanan.id_pemesanan}`);
     for (const idKursi of F.kursi.keys()) {
       const d = await api("detail_kursi", "POST", { id_pemesanan: pesanan.id_pemesanan, id_jadwal: F.jadwal.id_jadwal, id_kursi: Number(idKursi) });
       dibuat.push(`detail_kursi/${d.id_detail_kursi}`);
     }
     await api("pembayaran", "POST", {
-      id_pemesanan: pesanan.id_pemesanan, metode_pembayaran: v.metode, jumlah_bayar: F.total, status_pembayaran: "menunggu",
-    });
+    id_pemesanan: pesanan.id_pemesanan,
+    metode_pembayaran: v.metode,
+    jumlah_bayar: F.total,
+    status_pembayaran: "belum_bayar",    });
     localStorage.setItem("pesanTerakhir", Date.now());
     await tiket(pesanan.kode_booking);
     toast("Pesanan tersimpan. Catat kode booking Anda.");
@@ -279,7 +362,7 @@ async function tiket(kode, wa) {
   const k = kendaraan.find((x) => x.id_kendaraan == p.id_kendaraan);
   const j = jadwal.find((x) => x.id_jadwal == p.id_jadwal);
   const no = detailKursi.filter((d) => d.id_pemesanan == p.id_pemesanan).map((d) => kursi.find((s) => s.id_kursi == d.id_kursi)?.nomor_kursi);
-  const lunas = b?.status_pembayaran === "lunas";
+  const lunas = b?.status_pembayaran === "terverifikasi";
   const batal = CONFIG.STATUS_BATAL.includes(p.status_pemesanan);
   const perluBukti = b && !lunas && !batal && b.metode_pembayaran !== "tunai";
   const baris = (l, v) => `<div class="flex justify-between gap-4 border-b border-dashed py-2"><span class="text-slate-500">${l}</span><b class="text-right">${v}</b></div>`;
