@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JalanTerus Rental — Sewa Mobil & Bus</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="tema.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 font-sans text-slate-900">
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-slate-950/90 text-white backdrop-blur">
+    <nav class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+      <a href="#" class="text-lg font-extrabold">Jalan<span class="text-amber-400">Terus</span></a>
+      <div class="flex items-center gap-4 text-sm font-medium">
+        <a href="#armada" class="hover:text-amber-400">Armada</a>
+        <a href="#cek" class="hover:text-amber-400">Cek Pesanan</a>
+        <a href="admin.html" class="text-slate-400 hover:text-white">Admin</a>
+      </div>
+    </nav>
+  </header>
+
+  <section class="relative overflow-hidden bg-slate-950 text-white">
+    <div class="absolute -right-24 -top-24 h-96 w-96 animate-melayang rounded-full bg-amber-500/20 blur-3xl"></div>
+    <div class="relative mx-auto max-w-6xl px-4 pb-28 pt-20">
+      <p class="animate-naik font-bold text-amber-400">Sewa mobil & tiket bus, tanpa daftar akun</p>
+      <h1 class="mt-3 max-w-2xl animate-naik text-4xl font-extrabold leading-tight md:text-6xl" style="animation-delay:.1s">Pilih kursi, pesan, lalu berangkat.</h1>
+      <div class="mt-8 flex animate-naik flex-wrap gap-3" style="animation-delay:.2s">
+        <button class="btn btn-utama" data-pilih="bus">🚌 Pesan Bus</button>
+        <button class="btn bg-white text-slate-900" data-pilih="mobil">🚗 Sewa Mobil</button>
+      </div>
+    </div>
+    <div class="pointer-events-none absolute bottom-3 left-0 animate-melaju text-5xl" aria-hidden="true"><span class="inline-block -scale-x-100">🚌</span></div>
+    <div class="garis-jalan h-1.5 animate-jalan"></div>
+  </section>
+
+  <main class="mx-auto max-w-6xl px-4">
+    <section id="armada" class="scroll-mt-20 py-14">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <h2 class="text-3xl font-extrabold">Armada kami</h2>
+        <div class="flex flex-wrap gap-2" id="filter">
+          <button class="btn btn-gelap" data-jenis="">Semua</button>
+          <button class="btn btn-garis" data-jenis="mobil">Mobil</button>
+          <button class="btn btn-garis" data-jenis="bus">Bus</button>
+        </div>
+      </div>
+      <div id="daftar" class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <section id="cek" class="mb-16 scroll-mt-20 rounded-3xl bg-white p-6 shadow-sm md:p-10">
+      <h2 class="text-2xl font-extrabold">Cek pesanan</h2>
+      <p class="text-slate-500">Masukkan kode booking dan nomor WhatsApp yang dipakai saat memesan.</p>
+      <form id="formCek" class="mt-5 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+        <input class="input uppercase" name="kode" placeholder="Kode booking" required aria-label="Kode booking">
+        <input class="input" name="wa" placeholder="Nomor WhatsApp" required inputmode="tel" aria-label="Nomor WhatsApp">
+        <button class="btn btn-gelap">Cek status</button>
+      </form>
+    </section>
+  </main>
+  <footer class="bg-slate-950 py-8 text-center text-sm text-slate-400">© 2026 JalanTerus Rental</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="user.js"></script>
+</body>
+</html>

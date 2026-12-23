@@ -111,3 +111,4 @@ CREATE TABLE pembayaran (
 
 INSERT INTO kategori_kendaraan(nama_kategori,deskripsi) VALUES
 ('Mobil','Kendaraan pribadi dan keluarga'),('Minibus','Kendaraan rombongan kecil'),('Bus','Kendaraan rombongan besar');
+

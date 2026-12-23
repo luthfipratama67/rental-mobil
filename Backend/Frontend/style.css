@@ -1,0 +1,22 @@
+html { scroll-behavior: smooth; }
+.input { width:100%; border:1px solid #cbd5e1; border-radius:.75rem; padding:.6rem .8rem; background:#fff; outline:none; transition:box-shadow .2s,border-color .2s; }
+.input:focus { border-color:#f59e0b; box-shadow:0 0 0 4px rgba(245,158,11,.2); }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; border-radius:.75rem; padding:.6rem 1.1rem; font-weight:700; transition:transform .15s,box-shadow .2s,opacity .2s; }
+.btn:hover { transform:translateY(-2px); box-shadow:0 8px 20px -8px rgba(15,23,42,.45); }
+.btn:active { transform:scale(.97); }
+.btn:disabled { opacity:.5; pointer-events:none; }
+.btn-utama { background:#f59e0b; color:#0f172a; }
+.btn-gelap { background:#0f172a; color:#fff; }
+.btn-garis { border:1px solid #cbd5e1; background:#fff; color:#0f172a; }
+.kursi { height:2.75rem; width:2.75rem; border-radius:.7rem .7rem .35rem .35rem; border:2px solid #cbd5e1; border-bottom-width:6px; background:#fff; font-size:.75rem; font-weight:700; transition:transform .2s,background .2s,border-color .2s; }
+.kursi:hover:not(:disabled) { transform:translateY(-3px) scale(1.06); border-color:#f59e0b; }
+.kursi[aria-pressed="true"] { background:#f59e0b; border-color:#b45309; animation:pop .3s ease; }
+.kursi:disabled { background:#cbd5e1; color:#64748b; cursor:not-allowed; text-decoration:line-through; }
+@keyframes pop { 50% { transform:scale(1.2); } }
+.garis-jalan { background-image:linear-gradient(90deg,#fbbf24 50%,transparent 0); background-size:80px 100%; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
+@media print {
+  body > *:not(#modal) { display:none!important; }
+  #modal { position:static; background:none; }
+  .no-print { display:none!important; }
+}

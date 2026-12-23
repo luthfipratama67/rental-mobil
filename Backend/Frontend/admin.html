@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin — JalanTerus Rental</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="tema.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-100 font-sans text-slate-900">
+  <div id="login" class="flex min-h-screen items-center justify-center bg-slate-950 p-4">
+    <form id="formLogin" class="w-full max-w-sm animate-muncul rounded-3xl bg-white p-8">
+      <h1 class="text-2xl font-extrabold">Masuk Admin</h1>
+      <p class="mb-5 mt-1 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">Mode demo: PIN ini hanya menyembunyikan tampilan. Backend belum punya autentikasi.</p>
+      <input type="password" class="input" name="pin" placeholder="PIN" required aria-label="PIN">
+      <button class="btn btn-gelap mt-4 w-full">Masuk</button>
+      <a href="index.html" class="mt-4 block text-center text-sm text-slate-500">← Kembali ke situs</a>
+    </form>
+  </div>
+
+  <div id="app" class="hidden min-h-screen md:flex">
+    <aside class="bg-slate-950 p-4 text-white md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto">
+      <p class="mb-4 text-lg font-extrabold">Jalan<span class="text-amber-400">Terus</span> Admin</p>
+      <nav id="menu" class="flex gap-1 overflow-x-auto md:flex-col"></nav>
+    </aside>
+    <main class="min-w-0 flex-1 p-4 md:p-8">
+      <div class="mb-6 flex items-center justify-between gap-3">
+        <h1 id="judul" class="text-2xl font-extrabold"></h1>
+        <button id="segarkan" class="btn btn-garis">↻ Muat ulang</button>
+      </div>
+      <div id="isi"></div>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
