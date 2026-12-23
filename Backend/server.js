@@ -1,9 +1,11 @@
 
 const express = require("express");
 const cors = require("cors");
+const bcrypt = require("bcryptjs"); // <--- TARUH DI SINI
 require("dotenv").config();
 
 const db = require("./db.js");
+
 
 const app = express();
 
@@ -14,6 +16,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(express.static("Frontend"));
 
 // ================================
 // HALAMAN UTAMA
@@ -376,6 +379,58 @@ function buatCRUD(namaTabel, konfigurasi) {
     }
   });
 }
+// ================================
+// LOGIN ADMINISTRATOR
+// ================================
+
+// ================================
+// LOGIN ADMINISTRATOR
+// ================================
+
+app.post("/api/login", async (req, res) => {
+  const { username, password } = req.body;
+
+  try {
+    // Jika username dikirim dari form, cari berdasarkan username; jika tidak, ambil semua admin
+    const result = username
+      ? await db.query(
+          "SELECT id_admin, username, password_hash FROM administrator WHERE username = $1",
+          [username]
+        )
+      : await db.query(
+          "SELECT id_admin, username, password_hash FROM administrator"
+        );
+
+    if (result.rowCount === 0) {
+      return res.status(401).json({ pesan: "Admin tidak ditemukan." });
+    }
+
+    // Cocokkan password/PIN ke baris admin (mendukung teks biasa maupun hash bcrypt)
+    for (const admin of result.rows) {
+      const cocokBiasa = String(password) === admin.password_hash;
+      const cocokHash = await bcrypt.compare(String(password), admin.password_hash);
+
+      if (cocokBiasa || cocokHash) {
+        return res.json({
+          pesan: "Login berhasil",
+          data: {
+            id_admin: admin.id_admin,
+            username: admin.username,
+          },
+        });
+      }
+    }
+
+    return res.status(401).json({ pesan: "PIN / Password salah." });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ pesan: "Terjadi kesalahan pada server." });
+  }
+});
+
+
+
+
 
 // ================================
 // MENGAKTIFKAN CRUD SEMUA TABEL

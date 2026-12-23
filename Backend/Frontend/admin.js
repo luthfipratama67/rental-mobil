@@ -290,14 +290,30 @@ document.addEventListener("click", async (e) => {
 $("#segarkan").onclick = muat;
 
 function masuk() {
-  $("#login").classList.add("hidden");
-  $("#app").classList.remove("hidden");
+  $("#login").style.display = "none";
+  $("#app").style.display = "flex";
   muat();
 }
-$("#formLogin").onsubmit = (e) => {
+
+$("#formLogin").onsubmit = async (e) => {
   e.preventDefault();
-  if (e.target.pin.value !== CONFIG.PIN_ADMIN_DEMO) return toast("PIN salah.", true);
-  sessionStorage.setItem("admin", "1");
-  masuk();
+  const btn = e.target.querySelector("button");
+  btn.disabled = true;
+
+  try {
+    // Kirim password/pin saja tanpa memaksa username "admin_utama"
+    const res = await api("login", "POST", {
+      password: e.target.pin.value,
+    });
+
+    sessionStorage.setItem("admin", JSON.stringify(res.data || "1"));
+    masuk();
+  } catch (err) {
+    toast(err.message || "PIN salah.", true);
+  } finally {
+    btn.disabled = false;
+  }
 };
+
+
 if (sessionStorage.getItem("admin")) masuk();
