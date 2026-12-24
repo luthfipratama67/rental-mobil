@@ -238,6 +238,33 @@ function buatCRUD(namaTabel, konfigurasi) {
   app.post(`/api/${namaTabel}`, async (req, res) => {
     try {
       const data = req.body;
+      // Validasi kendaraan sebelum membuat pemesanan
+if (namaTabel === "pemesanan") {
+  const idKendaraan = data.id_kendaraan;
+
+  if (!idKendaraan) {
+    return res.status(400).json({
+      pesan: "Kendaraan harus dipilih.",
+    });
+  }
+
+  const cekKendaraan = await db.query(
+    `SELECT status FROM kendaraan WHERE id_kendaraan = $1`,
+    [idKendaraan]
+  );
+
+  if (cekKendaraan.rowCount === 0) {
+    return res.status(404).json({
+      pesan: "Kendaraan tidak ditemukan.",
+    });
+  }
+
+  if (cekKendaraan.rows[0].status !== "aktif") {
+    return res.status(400).json({
+      pesan: "Kendaraan sedang tidak tersedia untuk dipesan.",
+    });
+  }
+}
     if (
   namaTabel === "pembayaran" &&
   data.status_pembayaran &&
@@ -404,20 +431,41 @@ function buatCRUD(namaTabel, konfigurasi) {
 
       if (hasil.rowCount === 0) {
         return res.status(404).json({
-          pesan: "Data tidak ditemukan",
+          pesan: "Data tidak ditemukan.",
         });
       }
 
-      res.json({
-        pesan: "Data berhasil dihapus",
+      return res.json({
+        pesan: "Data berhasil dihapus.",
         data: hasil.rows[0],
       });
-    } catch (error) {
-      console.error(error);
 
-      res.status(400).json({
-        pesan: "Gagal menghapus data. Periksa relasi database.",
-        error: error.message,
+    } catch (error) {
+      console.error("ERROR DELETE:", {
+        tabel: namaTabel,
+        id: req.params.id,
+        pesan: error.message,
+        kode: error.code,
+        detail: error.detail,
+        constraint: error.constraint,
+      });
+
+      // Kendaraan masih digunakan tabel lain
+      if (error.code === "23503" && namaTabel === "kendaraan") {
+        return res.status(409).json({
+          pesan: "Kendaraan tidak dapat dihapus karena masih memiliki riwayat pemesanan atau digunakan oleh data lain.",
+        });
+      }
+
+      // Foreign key pada tabel lainnya
+      if (error.code === "23503") {
+        return res.status(409).json({
+          pesan: `Data ${namaTabel} tidak dapat dihapus karena masih digunakan oleh data lain.`,
+        });
+      }
+
+      return res.status(500).json({
+        pesan: `${namaTabel} masih terikat dengan data lain. Tidak dapat dihapus.`,
       });
     }
   });
@@ -467,7 +515,6 @@ app.post("/api/login", async (req, res) => {
     res.status(500).json({ pesan: "Terjadi kesalahan pada server." });
   }
 });
-
 
 
 // ================================

@@ -12,7 +12,7 @@ window.CONFIG = {
     kendaraan: ["aktif", "nonaktif", "perawatan"],
     sopir: ["aktif", "nonaktif"],
     rute: ["aktif", "nonaktif"],
-    jadwal: ["aktif", "berangkat", "selesai", "dibatalkan"],
+    jadwal: ["aktif", "nonaktif"],
     pemesanan: ["menunggu_pembayaran", "dikonfirmasi", "berlangsung", "selesai", "ditolak", "dibatalkan"],
     pembayaran: ["belum_bayar", "menunggu_verifikasi", "terverifikasi", "ditolak"],
   },

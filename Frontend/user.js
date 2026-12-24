@@ -25,7 +25,11 @@ const hargaBus = (k) => {
 };
 
 function tampilArmada() {
-  const list = D.kendaraan.filter((k) => !filterJenis || jenisDari(k) === filterJenis);
+  const list = D.kendaraan.filter(
+  (k) =>
+    k.status === "aktif" &&
+    (!filterJenis || jenisDari(k) === filterJenis)
+);
   $("#daftar").innerHTML = list.length
     ? list.map((k, i) => `
       <article class="group animate-naik overflow-hidden rounded-3xl bg-white shadow-sm transition hover:-translate-y-2 hover:shadow-2xl" style="animation-delay:${i * 80}ms">
@@ -41,7 +45,12 @@ function tampilArmada() {
 }
 
 function detail(id) {
-  const k = D.kendaraan.find((x) => x.id_kendaraan == id);
+  const k = D.kendaraan.find(
+    (x) => x.id_kendaraan == id && x.status === "aktif"
+  );
+  if (!k) {
+    return toast("Kendaraan sedang tidak tersedia.", true);
+  }
   modal(`
     <div class="group overflow-hidden rounded-2xl">${foto(k, "h-60")}</div>
     <h3 class="mt-4 text-2xl font-extrabold">${esc(k.nama_kendaraan)}</h3>
@@ -55,7 +64,13 @@ function detail(id) {
 let F; // keadaan form aktif
 
 function formPesan(id) {
-  const k = D.kendaraan.find((x) => x.id_kendaraan == id);
+  const k = D.kendaraan.find(
+    (x) => x.id_kendaraan == id && x.status === "aktif"
+  );
+
+  if (!k) {
+    return toast("Kendaraan sedang tidak tersedia untuk dipesan.", true);
+  }
   const bus = jenisDari(k) === "bus";
   const a = 1 + Math.floor(Math.random() * 9), b = 1 + Math.floor(Math.random() * 9);
   F = { k, bus, kursi: new Map(), captcha: a + b, dibuka: Date.now(), total: 0, jadwal: null };

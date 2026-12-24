@@ -30,7 +30,7 @@ const MENU = {
 };
 
 const cari = (tabel, kolom, nilai) =>
-  D[tabel].find((x) => x[kolom] == nilai);
+  (D[tabel] || []).find((x) => x[kolom] == nilai);
 
 const namaKendaraan = (id) =>
   cari("kendaraan", "id_kendaraan", id)?.nama_kendaraan || "-";
@@ -41,12 +41,37 @@ const namaRute = (id) => {
 };
 
 const bayarDari = (p) =>
-  cari("pembayaran", "id_pemesanan", p.id_pemesanan);
+  (D.pembayaran || []).find(
+    (x) => x.id_pemesanan == p.id_pemesanan
+  );
 
-/* ---------- DEFINISI FORM CRUD ---------- */
+const statusBayar = (b) =>
+  String(b?.status_pembayaran || "").trim().toLowerCase();
+
+const metodeBayar = (b) =>
+  String(b?.metode_pembayaran || "").trim().toLowerCase();
+
+const pembayaranLunas = (b) =>
+  statusBayar(b) === "terverifikasi";
+
+const labelPembayaran = (b) => {
+  if (!b) return "Belum ada pembayaran";
+
+  const s = statusBayar(b);
+
+  if (s === "terverifikasi") return "Lunas";
+  if (s === "menunggu_verifikasi") return "Menunggu verifikasi";
+  if (s === "ditolak") return "Ditolak";
+  if (s === "belum_bayar") return "Belum bayar";
+
+  return s || "-";
+};
+
+const badgePembayaran = (b) =>
+  badge(labelPembayaran(b));
 
 const opsi = (tabel, id, label) =>
-  () => D[tabel].map((x) => [x[id], label(x)]);
+  () => (D[tabel] || []).map((x) => [x[id], label(x)]);
 
 const status = (t) =>
   () => CONFIG.STATUS[t].map((s) => [s, s]);
@@ -138,7 +163,10 @@ const FORM = {
       ["tanggal_berangkat", "Tanggal", "date"],
       ["jam_berangkat", "Jam", "time"],
       ["harga_per_kursi", "Harga per kursi", "number"],
-      ["status", "Status", "select", status("jadwal")]
+      ["status", "Status", "select", () => [
+        ["aktif", "Aktif"],
+        ["nonaktif", "Non-Aktif"]
+      ]]
     ]
   },
 
@@ -257,9 +285,7 @@ const tabelHTML = (kepala, baris) => `
 `;
 
 const lunas = () =>
-  D.pembayaran.filter(
-    (b) => b.status_pembayaran === "terverifikasi"
-  );
+  D.pembayaran.filter(pembayaranLunas);
 
 const jumlah = (l, k) =>
   l.reduce((a, x) => a + Number(x[k] || 0), 0);
@@ -272,6 +298,23 @@ function dashboard() {
     "menunggu_verifikasi"
   ];
 
+  const perluKonfirmasi = D.pembayaran.filter((b) => {
+  const s = statusBayar(b);
+  const tunai = metodeBayar(b) === "tunai";
+
+  if (tunai) {
+    return (
+      s === "belum_bayar" ||
+      s === "menunggu_verifikasi"
+    );
+  }
+
+  return (
+    s === "menunggu_verifikasi" &&
+    Boolean(b.bukti_pembayaran)
+  );
+});
+
   const kartu = [
     ["Total pemesanan", D.pemesanan.length],
 
@@ -283,10 +326,8 @@ function dashboard() {
     ],
 
     [
-      "Perlu verifikasi bayar",
-      D.pembayaran.filter(
-        (b) => b.status_pembayaran === "menunggu_verifikasi"
-      ).length
+      "Perlu konfirmasi pembayaran",
+      perluKonfirmasi.length
     ],
 
     [
@@ -412,7 +453,7 @@ function daftarPesanan() {
         tglID(p.tanggal_mulai),
         rupiah(p.total_harga),
         badge(p.status_pemesanan),
-        badge(bayarDari(p)?.status_pembayaran),
+        badgePembayaran(bayarDari(p)),
         `
           <button
             class="btn btn-garis"
@@ -495,6 +536,7 @@ const LANJUT = {
 
 /* ---------- DETAIL PEMESANAN ---------- */
 
+
 function lihat(id) {
   const p = cari("pemesanan", "id_pemesanan", id);
 
@@ -507,6 +549,15 @@ function lihat(id) {
     cari("pelanggan", "id_pelanggan", p.id_pelanggan) || {};
 
   const b = bayarDari(p);
+
+  const tunai = metodeBayar(b) === "tunai";
+  const statusSaatIni = statusBayar(b);
+  const sudahBatal = CONFIG.STATUS_BATAL.includes(p.status_pemesanan);
+
+  const adaBukti = Boolean(
+    b?.bukti_pembayaran &&
+    String(b.bukti_pembayaran).trim() !== ""
+  );
 
   const no = D.detail_kursi
     .filter((d) => d.id_pemesanan == id)
@@ -533,19 +584,65 @@ function lihat(id) {
     ["Metode", b?.metode_pembayaran || "-"]
   ];
 
+  // Pembayaran tunai tidak membutuhkan bukti foto.
+  // Status tunai boleh belum_bayar atau menunggu_verifikasi.
+  // Transfer wajib memiliki bukti sebelum diverifikasi.
+
   const bisaVerifikasi =
-    b &&
-    b.status_pembayaran === "menunggu_verifikasi" &&
-    !CONFIG.STATUS_BATAL.includes(p.status_pemesanan);
+    Boolean(b) &&
+    !sudahBatal &&
+    (
+      (
+        tunai &&
+        (
+          statusSaatIni === "belum_bayar" ||
+          statusSaatIni === "menunggu_verifikasi"
+        )
+      ) ||
+      (
+        !tunai &&
+        statusSaatIni === "menunggu_verifikasi" &&
+        adaBukti
+      )
+    );
+
+  const buktiHTML = tunai
+    ? `
+      <div class="mt-4 rounded-xl bg-blue-50 p-4 text-sm text-blue-800">
+        <b>Pembayaran tunai</b>
+        <p class="mt-1">
+          Tidak memerlukan unggahan bukti pembayaran.
+          Admin dapat mengonfirmasi setelah uang diterima.
+        </p>
+      </div>
+    `
+    : adaBukti
+      ? `
+        <div class="mt-4">
+          <p class="mb-2 text-sm font-bold">
+            Bukti pembayaran transfer
+          </p>
+
+          <img
+            src="${esc(b.bukti_pembayaran)}"
+            alt="Bukti pembayaran"
+            class="max-h-80 rounded-xl border">
+        </div>
+      `
+      : `
+        <p class="mt-4 text-sm text-slate-500">
+          Menunggu pelanggan mengunggah bukti pembayaran.
+        </p>
+      `;
 
   modal(`
     <h3 class="text-2xl font-extrabold">
       ${esc(p.kode_booking)}
     </h3>
 
-    <div class="my-3 flex gap-2">
+    <div class="my-3 flex flex-wrap gap-2">
       ${badge(p.status_pemesanan)}
-      ${badge(b?.status_pembayaran)}
+      ${badgePembayaran(b)}
     </div>
 
     <dl class="grid grid-cols-2 gap-3 text-sm">
@@ -557,20 +654,7 @@ function lihat(id) {
       `).join("")}
     </dl>
 
-    ${
-      gambarAman(b?.bukti_pembayaran)
-        ? `
-          <img
-            src="${esc(b.bukti_pembayaran)}"
-            alt="Bukti pembayaran"
-            class="mt-4 max-h-80 rounded-xl border">
-        `
-        : `
-          <p class="mt-4 text-sm text-slate-500">
-            Belum ada bukti pembayaran.
-          </p>
-        `
-    }
+    ${buktiHTML}
 
     <div class="mt-5 flex flex-wrap gap-2">
 
@@ -593,14 +677,22 @@ function lihat(id) {
             <button
               class="btn bg-emerald-600 text-white"
               data-bayar="terverifikasi">
-              Verifikasi pembayaran
+              ${tunai
+                ? "Konfirmasi Pembayaran Tunai"
+                : "Verifikasi Pembayaran"}
             </button>
 
-            <button
-              class="btn btn-garis"
-              data-bayar="ditolak">
-              Tolak bukti
-            </button>
+            ${
+              !tunai
+                ? `
+                  <button
+                    class="btn btn-garis"
+                    data-bayar="ditolak">
+                    Tolak bukti
+                  </button>
+                `
+                : ""
+            }
           `
           : ""
       }
@@ -627,11 +719,25 @@ function lihat(id) {
 
     const { status: s, bayar } = t.dataset;
 
+    if (bayar === "terverifikasi") {
+      const pesanKonfirmasi = tunai
+        ? "Pastikan uang tunai sudah diterima. Ubah status menjadi Lunas?"
+        : "Pastikan bukti transfer sudah diperiksa. Verifikasi pembayaran?";
+
+      if (!confirm(pesanKonfirmasi)) return;
+    }
+
+    if (
+      bayar === "ditolak" &&
+      !confirm("Yakin menolak bukti pembayaran ini?")
+    ) {
+      return;
+    }
+
     if (
       s === "dikonfirmasi" &&
-      b?.status_pembayaran !== "terverifikasi" &&
-      b?.metode_pembayaran !== "tunai" &&
-      !confirm("Pembayaran belum terverifikasi. Tetap terima?")
+      !pembayaranLunas(b) &&
+      !confirm("Pembayaran belum lunas. Tetap terima pemesanan?")
     ) {
       return;
     }
@@ -651,13 +757,13 @@ function lihat(id) {
 
         const dataPembayaran = {
           status_pembayaran: bayar,
-          diverifikasi_pada: sekarang,
-
-          tanggal_bayar:
-            bayar === "terverifikasi"
-              ? (b.tanggal_bayar || sekarang)
-              : b.tanggal_bayar
+          diverifikasi_pada: sekarang
         };
+
+        if (bayar === "terverifikasi") {
+          dataPembayaran.tanggal_bayar =
+            b.tanggal_bayar || sekarang;
+        }
 
         await api(
           `pembayaran/${b.id_pembayaran}`,
@@ -688,7 +794,14 @@ function lihat(id) {
 
       await muat();
       lihat(id);
-      toast("Tersimpan.");
+
+      toast(
+        bayar === "terverifikasi"
+          ? "Pembayaran berhasil dikonfirmasi. Status: Lunas."
+          : bayar === "ditolak"
+            ? "Bukti pembayaran ditolak."
+            : "Status pemesanan berhasil diperbarui."
+      );
 
     } catch (err) {
       console.error("Gagal menyimpan:", err);
@@ -697,6 +810,7 @@ function lihat(id) {
     }
   });
 }
+
 
 /* ---------- CRUD UMUM ---------- */
 
@@ -1038,7 +1152,7 @@ function laporan() {
     const b = bayarDari(p);
 
     return a + (
-      b?.status_pembayaran === "terverifikasi"
+      pembayaranLunas(b)
         ? Number(b.jumlah_bayar)
         : 0
     );
@@ -1053,7 +1167,7 @@ function laporan() {
       p.jenis_pemesanan,
       namaKendaraan(p.id_kendaraan),
       p.status_pemesanan,
-      b?.status_pembayaran || "-",
+      labelPembayaran(b),
       Number(p.total_harga)
     ];
   });
@@ -1215,21 +1329,58 @@ document.addEventListener("click", async (e) => {
     formCRUD(d.ubah);
 
   } else if (d.hapus !== undefined) {
-    if (!confirm("Hapus data ini?")) return;
+  if (!confirm("Yakin ingin menghapus data ini?")) return;
 
-    try {
-      await api(
-        `${halaman}/${d.hapus}`,
-        "DELETE"
+  try {
+    await api(`${halaman}/${d.hapus}`, "DELETE");
+    await muat();
+
+    toast("Data berhasil dihapus.");
+
+  } catch (err) {
+    console.error("Gagal menghapus:", err);
+
+    toast(
+      halaman === "kendaraan"
+        ? "Kendaraan tidak dapat dihapus karena masih memiliki riwayat pemesanan."
+        : err.message || "Data gagal dihapus.",
+      true
+    );
+  }
+} {
+  if (!confirm("Yakin ingin menghapus data ini?")) return;
+
+  try {
+    await api(
+      `${halaman}/${d.hapus}`,
+      "DELETE"
+    );
+
+    await muat();
+    toast("Data berhasil dihapus.");
+
+  } catch (err) {
+    console.error("Gagal menghapus:", err);
+
+    const pesan = String(err.message || "").toLowerCase();
+
+    if (
+      pesan.includes("foreign key") ||
+      pesan.includes("violates") ||
+      pesan.includes("restrict") ||
+      pesan.includes("referenced")
+    ) {
+      toast(
+        halaman === "pelanggan"
+          ? "Pelanggan tidak dapat dihapus karena masih memiliki riwayat pemesanan. Gunakan tombol Ubah untuk mengganti datanya."
+          : "Data tidak dapat dihapus karena masih digunakan oleh data lain.",
+        true
       );
-
-      await muat();
-      toast("Dihapus.");
-
-    } catch (err) {
-      toast(err.message, true);
+    } else {
+      toast(err.message || "Gagal menghapus data.", true);
     }
   }
+}
 });
 
 $("#segarkan").onclick = muat;

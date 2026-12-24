@@ -5,8 +5,10 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+
 async function api(path, method = "GET", body) {
   let res;
+
   try {
     res = await fetch(`${CONFIG.API}/${path}`, {
       method,
@@ -14,12 +16,26 @@ async function api(path, method = "GET", body) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error("Server tidak bisa dihubungi. Pastikan backend sudah berjalan.");
+    throw new Error(
+      "Server tidak bisa dihubungi. Pastikan backend sudah berjalan."
+    );
   }
+
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error([json.pesan, json.error].filter(Boolean).join(": ") || `Error ${res.status}`);
+
+  if (!res.ok) {
+    const pesan =
+      json.pesan ||
+      json.message ||
+      json.error ||
+      `Terjadi kesalahan (${res.status})`;
+
+    throw new Error(pesan);
+  }
+
   return json.data;
 }
+
 
 const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
 
@@ -52,6 +68,7 @@ const WARNA = {
   nonaktif: "bg-slate-100 text-slate-700", aktif: "bg-emerald-100 text-emerald-800",
   berlangsung: "bg-indigo-100 text-indigo-800", selesai: "bg-slate-200 text-slate-700",
   ditolak: "bg-rose-100 text-rose-800", dibatalkan: "bg-rose-100 text-rose-800",
+  lunas: "bg-emerald-100 text-emerald-800", belum_bayar: "bg-rose-100 text-rose-800",
 };
 const badge = (s) =>
   `<span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${WARNA[s] || "bg-slate-100 text-slate-700"}">${esc(String(s || "-").replace(/_/g, " "))}</span>`;
