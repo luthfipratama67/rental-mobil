@@ -14,7 +14,56 @@ const TABEL = [
 
 const D = {};
 let halaman = "dashboard";
+// ================================
+// API KHUSUS ADMIN
+// ================================
 
+async function apiAdmin(path, method = "GET", body) {
+  const token = sessionStorage.getItem("admin_token");
+
+  if (!token) {
+    sessionStorage.removeItem("admin");
+    sessionStorage.removeItem("admin_data");
+    window.location.href = "index.html";
+    throw new Error("Sesi admin berakhir. Silakan login kembali.");
+  }
+
+  let response;
+
+  try {
+    response = await fetch(`${CONFIG.API}/admin/${path}`, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`
+      },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  } catch (error) {
+    throw new Error("Server tidak bisa dihubungi.");
+  }
+
+  const hasil = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    sessionStorage.removeItem("admin_token");
+    sessionStorage.removeItem("admin");
+    sessionStorage.removeItem("admin_data");
+
+    alert("Sesi admin berakhir. Silakan login kembali.");
+    window.location.href = "index.html";
+
+    throw new Error("Sesi admin berakhir.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      hasil.pesan || hasil.message || `Terjadi kesalahan (${response.status})`
+    );
+  }
+
+  return hasil.data;
+}
 const MENU = {
   dashboard: "Dashboard",
   pemesanan: "Pemesanan",
@@ -202,8 +251,8 @@ async function muat() {
 
   try {
     const hasil = await Promise.all(
-      TABEL.map((t) => api(t))
-    );
+  TABEL.map((t) => apiAdmin(t))
+);
 
     TABEL.forEach((t, i) => {
       D[t] = hasil[i];
@@ -765,14 +814,14 @@ function lihat(id) {
             b.tanggal_bayar || sekarang;
         }
 
-        await api(
+        await apiAdmin(
           `pembayaran/${b.id_pembayaran}`,
           "PUT",
           dataPembayaran
         );
 
       } else {
-        await api(
+        await apiAdmin(
           `pemesanan/${id}`,
           "PUT",
           {
@@ -784,7 +833,7 @@ function lihat(id) {
           for (const d of D.detail_kursi.filter(
             (x) => x.id_pemesanan == id
           )) {
-            await api(
+            await apiAdmin(
               `detail_kursi/${d.id_detail_kursi}`,
               "DELETE"
             );
@@ -1048,7 +1097,7 @@ function formCRUD(idData) {
     }
 
     try {
-      await api(
+      await apiAdmin(
         idData
           ? `${halaman}/${idData}`
           : halaman,
@@ -1118,7 +1167,7 @@ function formKursiOtomatis() {
     try {
       for (const no of nomorKursi(n)) {
         if (!ada.has(no)) {
-          await api("kursi", "POST", {
+          await apiAdmin("kursi", "POST", {
             id_kendaraan: v.id_kendaraan,
             nomor_kursi: no
           });
@@ -1307,83 +1356,74 @@ function halTemplate() {
   };
 }
 
+
 /* ---------- NAVIGASI ---------- */
 
 document.addEventListener("click", async (e) => {
-  const t = e.target.closest(
-    "[data-menu],[data-lihat],[data-ubah],[data-hapus]"
-  );
 
-  if (!t) return;
+  // 1. Navigasi sidebar
+  const tombolMenu = e.target.closest("[data-menu]");
 
-  const d = t.dataset;
-
-  if (d.menu) {
-    halaman = d.menu;
+  if (tombolMenu) {
+    halaman = tombolMenu.dataset.menu;
     render();
-
-  } else if (d.lihat) {
-    lihat(d.lihat);
-
-  } else if ("ubah" in d) {
-    formCRUD(d.ubah);
-
-  } else if (d.hapus !== undefined) {
-  if (!confirm("Yakin ingin menghapus data ini?")) return;
-
-  try {
-    await api(`${halaman}/${d.hapus}`, "DELETE");
-    await muat();
-
-    toast("Data berhasil dihapus.");
-
-  } catch (err) {
-    console.error("Gagal menghapus:", err);
-
-    toast(
-      halaman === "kendaraan"
-        ? "Kendaraan tidak dapat dihapus karena masih memiliki riwayat pemesanan."
-        : err.message || "Data gagal dihapus.",
-      true
-    );
+    return;
   }
-} {
-  if (!confirm("Yakin ingin menghapus data ini?")) return;
 
-  try {
-    await api(
-      `${halaman}/${d.hapus}`,
-      "DELETE"
-    );
+  // 2. Tombol detail pemesanan
+  const tombolLihat = e.target.closest("[data-lihat]");
 
-    await muat();
-    toast("Data berhasil dihapus.");
+  if (tombolLihat) {
+    lihat(tombolLihat.dataset.lihat);
+    return;
+  }
 
-  } catch (err) {
-    console.error("Gagal menghapus:", err);
+  // 3. Tombol tambah dan ubah
+  const tombolUbah = e.target.closest("[data-ubah]");
 
-    const pesan = String(err.message || "").toLowerCase();
+  if (tombolUbah) {
+    formCRUD(tombolUbah.dataset.ubah);
+    return;
+  }
 
-    if (
-      pesan.includes("foreign key") ||
-      pesan.includes("violates") ||
-      pesan.includes("restrict") ||
-      pesan.includes("referenced")
-    ) {
+  // 4. Tombol hapus
+  const tombolHapus = e.target.closest("[data-hapus]");
+
+  if (tombolHapus) {
+
+    const idHapus = tombolHapus.dataset.hapus;
+
+    if (!confirm("Yakin ingin menghapus data ini?")) {
+      return;
+    }
+
+    tombolHapus.disabled = true;
+
+    try {
+      await apiAdmin(`${halaman}/${idHapus}`, "DELETE");
+
+      await muat();
+
+      toast("Data berhasil dihapus.");
+
+    } catch (err) {
+      console.error("Gagal menghapus:", err);
+
       toast(
-        halaman === "pelanggan"
-          ? "Pelanggan tidak dapat dihapus karena masih memiliki riwayat pemesanan. Gunakan tombol Ubah untuk mengganti datanya."
-          : "Data tidak dapat dihapus karena masih digunakan oleh data lain.",
+        err.message || "Data gagal dihapus.",
         true
       );
-    } else {
-      toast(err.message || "Gagal menghapus data.", true);
+
+      tombolHapus.disabled = false;
     }
+
+    return;
   }
-}
+
 });
 
 $("#segarkan").onclick = muat;
+
 
 /* ---------- LOGIN ADMIN ---------- */
 
@@ -1429,12 +1469,21 @@ $("#formLogin").onsubmit = async (e) => {
       );
     }
 
-    sessionStorage.setItem("admin", "1");
+  if (!hasil.data?.token) {
+  return toast("Token login tidak ditemukan.", true);
+}
 
-    sessionStorage.setItem(
-      "admin_data",
-      JSON.stringify(hasil.data)
-    );
+sessionStorage.setItem("admin_token", hasil.data.token);
+
+sessionStorage.setItem("admin", "1");
+
+sessionStorage.setItem(
+  "admin_data",
+  JSON.stringify({
+    id_admin: hasil.data.id_admin,
+    username: hasil.data.username
+  })
+);
 
     toast("Login berhasil.");
     masuk();
@@ -1452,6 +1501,7 @@ $("#formLogin").onsubmit = async (e) => {
 /* ---------- LOGOUT ---------- */
 
 $("#logout").addEventListener("click", () => {
+  sessionStorage.removeItem("admin_token");
   sessionStorage.removeItem("admin");
   sessionStorage.removeItem("admin_data");
 
@@ -1460,6 +1510,13 @@ $("#logout").addEventListener("click", () => {
 
 /* ---------- CEK SESI ---------- */
 
-if (sessionStorage.getItem("admin") === "1") {
+if (
+  sessionStorage.getItem("admin") === "1" &&
+  sessionStorage.getItem("admin_token")
+) {
   masuk();
+} else {
+  sessionStorage.removeItem("admin_token");
+  sessionStorage.removeItem("admin");
+  sessionStorage.removeItem("admin_data");
 }

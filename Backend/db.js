@@ -9,12 +9,12 @@ const db = new Pool({
     port: process.env.DB_PORT
 });
 
-db.connect()
+db.query("SELECT 1")
     .then(() => {
         console.log("Database berhasil terhubung!");
     })
     .catch((error) => {
         console.error("Koneksi database gagal:", error.message);
     });
-
+    
 module.exports = db; 
