@@ -82,18 +82,43 @@ function toast(pesan, gagal = false) {
   setTimeout(() => el.remove(), 4500);
 }
 
+
 function modal(isi, lebar = "max-w-2xl") {
   tutupModal();
+
   const el = document.createElement("div");
   el.id = "modal";
-  el.className = "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/70 p-4 backdrop-blur-sm animate-pudar";
-  el.innerHTML = `<div role="dialog" aria-modal="true" class="relative my-6 w-full ${lebar} rounded-3xl bg-white p-6 shadow-2xl animate-muncul">
-    <button type="button" aria-label="Tutup" data-tutup class="no-print absolute right-4 top-4 h-9 w-9 rounded-full bg-slate-100 text-lg hover:bg-slate-200">&times;</button>${isi}</div>`;
-  el.addEventListener("click", (e) => e.target.closest("[data-tutup]") && tutupModal());
+  el.className =
+    "fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/70 p-2 sm:p-4 backdrop-blur-sm animate-pudar";
+
+  el.innerHTML = `
+    <div
+      role="dialog"
+      aria-modal="true"
+      class="relative my-3 sm:my-6 w-full ${lebar} rounded-2xl sm:rounded-3xl bg-white p-4 sm:p-6 shadow-2xl animate-muncul"
+    >
+      <button
+        type="button"
+        aria-label="Tutup"
+        data-tutup
+        class="no-print absolute right-4 top-4 h-9 w-9 rounded-full bg-slate-100 text-lg hover:bg-slate-200"
+      >&times;</button>
+      ${isi}
+    </div>
+  `;
+
+  el.addEventListener("click", (e) => {
+    if (e.target.closest("[data-tutup]")) {
+      tutupModal();
+    }
+  });
+
   document.body.appendChild(el);
   document.body.classList.add("overflow-hidden");
+
   return el;
 }
+
 function tutupModal() {
   $("#modal")?.remove();
   document.body.classList.remove("overflow-hidden");

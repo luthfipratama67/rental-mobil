@@ -41,9 +41,9 @@ function tampilArmada() {
         .map(
           (k, i) => `
       <article class="group animate-naik overflow-hidden rounded-3xl bg-white shadow-sm transition hover:-translate-y-2 hover:shadow-2xl" style="animation-delay:${i * 80}ms">
-        <div class="overflow-hidden">${foto(k, "h-44")}</div>
-        <div class="p-5">
-          <div class="flex items-start justify-between gap-2"><h3 class="text-lg font-bold">${esc(k.nama_kendaraan)}</h3>${badge(k.status)}</div>
+        <div class="overflow-hidden">${foto(k, "h-40 sm:h-44")}</div>
+        <div class="p-4 sm:p-5">
+          <div class="flex items-start justify-between gap-2"><h3 class="text-base font-bold sm:text-lg">${esc(k.nama_kendaraan)}</h3>${badge(k.status)}</div>
           <p class="text-sm text-slate-500">${esc(D.kategori_kendaraan.find((c) => c.id_kategori == k.id_kategori)?.nama_kategori || k.jenis)} · ${esc(k.kapasitas)} kursi</p>
           <p class="mt-3 text-xl font-extrabold">${jenisDari(k) === "bus" ? hargaBus(k) : `${rupiah(k.harga_per_hari)}<small class="font-medium text-slate-500">/hari</small>`}</p>
           <button class="btn btn-gelap mt-4 w-full" data-detail="${esc(k.id_kendaraan)}">Lihat detail</button>
@@ -62,8 +62,8 @@ function detail(id) {
     return toast("Kendaraan sedang tidak tersedia.", true);
   }
   modal(`
-    <div class="group overflow-hidden rounded-2xl">${foto(k, "h-60")}</div>
-    <h3 class="mt-4 text-2xl font-extrabold">${esc(k.nama_kendaraan)}</h3>
+    <div class="group overflow-hidden rounded-2xl">${foto(k, "h-44 sm:h-60")}</div>
+    <h3 class="mt-4 text-xl font-extrabold sm:text-2xl">${esc(k.nama_kendaraan)}</h3>
     <p class="text-slate-500">${esc(k.jenis)} · kapasitas ${esc(k.kapasitas)}</p>
     <p class="mt-3">${esc(k.deskripsi)}</p>
     <div class="mt-3 flex flex-wrap gap-2">${String(k.fasilitas || "")
@@ -118,7 +118,7 @@ function formPesan(id) {
     `<label class="block text-sm font-bold">${label}<div class="mt-1 font-normal">${html}</div></label>`;
 
   modal(`
-    <h3 class="pr-10 text-2xl font-extrabold">Pesan ${esc(k.nama_kendaraan)}</h3>
+    <h3 class="pr-10 text-xl sm:text-2xl font-extrabold">Pesan ${esc(k.nama_kendaraan)}</h3>
     <form id="formPesan" class="mt-5 space-y-6">
       <fieldset class="space-y-3"><legend class="mb-2 font-extrabold text-amber-600">1. Perjalanan</legend>
       ${
@@ -139,7 +139,7 @@ function formPesan(id) {
           ${f("Tanggal selesai", `<input type="date" class="input" name="tanggal_selesai" min="${hariIni()}" required>`)}
           ${f("Lokasi penjemputan", '<input class="input" name="lokasi_jemput" required maxlength="100">')}
           ${f("Lokasi pengembalian / tujuan", '<input class="input" name="tujuan" required maxlength="100">')}
-          ${f("Jumlah penumpang", `<input type="number" class="input" name="jumlah_penumpang" min="1" max="${esc(k.kapasitas)}" value="1" required>`)}
+          ${bus ? f("Jumlah penumpang",`<input type="number" class="input" name="jumlah_penumpang" min="1" max="${esc(k.kapasitas)}" value="1" required>`) : ""}
         </div>`
       }
       </fieldset>
@@ -157,9 +157,9 @@ function formPesan(id) {
       <input name="website" tabindex="-1" autocomplete="off" class="absolute -left-[9999px]" aria-hidden="true">
         ${f(`Verifikasi anti-bot: ${a} + ${b} = ?`, '<input class="input" name="captcha" required inputmode="numeric">')}
       </fieldset>
-      <div class="rounded-2xl bg-slate-950 p-5 text-white">
+      <div class="rounded-2xl bg-slate-950 p-4 sm:p-5 text-white">
         <p id="rincian" class="text-sm text-slate-400">Lengkapi perjalanan untuk melihat biaya.</p>
-        <p class="text-3xl font-extrabold text-amber-400" id="total">Rp0</p>
+        <p class="text-2xl sm:text-3xl font-extrabold text-amber-400" id="total">Rp0</p>
       </div>
       <button class="btn btn-utama w-full" ${bus && !jadwal.length ? "disabled" : ""}>Checkout</button>
     </form>`);
@@ -244,9 +244,9 @@ function gambarDenah(kursi, terisi, judul, pratinjau = false) {
     '<div class="col-span-5 flex py-1"><span class="rounded-r-lg border-l-4 border-amber-500 bg-amber-100 px-2 py-2 text-[10px] font-bold text-amber-800">🚪 PINTU BELAKANG</span></div>';
   return `
     <p class="mb-2 text-sm font-bold">${judul}</p>
-    <div class="mx-auto w-fit animate-muncul rounded-t-[3rem] rounded-b-2xl border-4 border-slate-300 bg-slate-100 p-3 ${pratinjau ? "pratinjau" : ""}">
+    <div class="mx-auto w-full max-w-[320px] animate-muncul rounded-t-[3rem] rounded-b-2xl border-4 border-slate-300 bg-slate-100 p-2 sm:p-3 ${pratinjau ? "pratinjau" : ""}">
       <div class="mb-4 flex justify-between border-b-2 border-dashed border-slate-300 px-2 pb-3 pt-1 text-xs font-bold text-slate-500"><span>🚪 PINTU DEPAN</span><span>🛞 SOPIR</span></div>
-      <div class="grid grid-cols-[repeat(5,2.75rem)] gap-2">
+      <div class="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-1.5 sm:gap-2">
         ${kursi
           .slice(0, depan)
           .map((s, i) => (i % 4 === 2 ? "<span></span>" : "") + tombol(s))
@@ -314,14 +314,15 @@ async function denahKursi() {
       return;
     }
 
-    wadah.innerHTML = gambarDenah(
-      kursiTerurut,
-      terisi,
-      `Pilih kursi (maks. ${CONFIG.MAKS_KURSI}) —
-            tersisa ${
-              kursi.filter((s) => !terisi.has(String(s.id_kursi))).length
-            }`,
-    );
+    const tersedia = kursi.filter(
+  (s) => !terisi.has(String(s.id_kursi)),
+).length;
+
+wadah.innerHTML = gambarDenah(
+  kursiTerurut,
+  terisi,
+  `Pilih kursi (maks. ${kursi.length}) — tersedia ${tersedia}`,
+);
   } catch (e) {
     console.error("Gagal memuat denah:", e);
 
@@ -437,7 +438,7 @@ async function kirim(e) {
 
       jumlah_penumpang: F.bus
         ? F.kursi.size
-        : Number(v.jumlah_penumpang),
+        : 1,
 
       kursi: F.bus
         ? [...F.kursi.keys()].map(Number)
@@ -596,25 +597,40 @@ async function tiket(kode, wa) {
         : ""
     }
 
-    <div class="no-print mt-5 flex flex-wrap gap-2">
-      <button class="btn btn-gelap" id="cetak">
-        Cetak / simpan PDF
-      </button>
+    
+<div class="no-print mt-5 flex flex-wrap gap-2">
+  <button class="btn btn-gelap" id="cetak">
+    Cetak / simpan PDF
+  </button>
 
-      <a
-        class="btn bg-emerald-500 text-white"
-        target="_blank"
-        rel="noopener"
-        href="${linkWA(
-          c.nomor_whatsapp,
-          `Pesanan ${p.kode_booking} di ${CONFIG.NAMA_USAHA}
+  ${
+    ["menunggu_pembayaran", "dikonfirmasi"].includes(
+      p.status_pemesanan,
+    )
+      ? `
+      <button class="btn bg-red-600 text-white" id="batal-pesanan">
+        Batalkan Pesanan
+      </button>
+      `
+      : ""
+  }
+
+  <a
+    class="btn bg-emerald-500 text-white"
+    target="_blank"
+    rel="noopener"
+    href="${linkWA(
+      c.nomor_whatsapp,
+      `Pesanan ${p.kode_booking} di ${CONFIG.NAMA_USAHA}
 ${k.nama_kendaraan}, ${tglID(p.tanggal_mulai)}
 Total ${rupiah(p.total_harga)}
 Status: ${p.status_pemesanan}`,
-        )}"
-      >
-        Simpan ke WhatsApp saya
-      </a>
+    )}"
+  >
+    Simpan ke WhatsApp saya
+  </a>
+</div>
+
     </div>
     `,
     "max-w-lg",
@@ -630,6 +646,28 @@ Status: ${p.status_pemesanan}`,
   }
 
   $("#cetak").onclick = () => window.print();
+
+$("#batal-pesanan")?.addEventListener("click", async () => {
+  if (
+    !confirm(
+      "Yakin ingin membatalkan pesanan ini? Kursi bus akan kembali tersedia jika pesanan berhasil dibatalkan.",
+    )
+  ) {
+    return;
+  }
+
+  try {
+    const hasilBatal = await api("tiket/batal", "POST", {
+      kode_booking: p.kode_booking,
+      nomor_whatsapp: c.nomor_whatsapp,
+    });
+
+    toast(hasilBatal.pesan || "Pesanan berhasil dibatalkan.");
+    await tiket(p.kode_booking, c.nomor_whatsapp);
+  } catch (err) {
+    toast(err.message || "Gagal membatalkan pesanan.", true);
+  }
+});
 
   // Unggah bukti pembayaran.
   $("#bukti")?.addEventListener("change", async (e) => {
@@ -666,12 +704,19 @@ document.addEventListener("click", (e) => {
   if (d.detail) detail(d.detail);
   else if (d.pesan) formPesan(d.pesan);
   else if (d.kursi) {
-    if (F.kursi.has(d.kursi)) F.kursi.delete(d.kursi);
-    else if (F.kursi.size < Number(F.k.kapasitas)) F.kursi.set(d.kursi, d.no);
-   else return toast(`Maksimal ${F.k.kapasitas} kursi.`, true);
-    t.setAttribute("aria-pressed", F.kursi.has(d.kursi));
-    hitung();
+  const maksKursi = Number(F.k.kapasitas);
+
+  if (F.kursi.has(d.kursi)) {
+    F.kursi.delete(d.kursi);
+  } else if (F.kursi.size < maksKursi) {
+    F.kursi.set(d.kursi, d.no);
   } else {
+    return toast(`Maksimal ${maksKursi} kursi.`, true);
+  }
+
+  t.setAttribute("aria-pressed", F.kursi.has(d.kursi));
+  hitung();
+} else {
     filterJenis = d.jenis ?? d.pilih;
     $$("#filter button").forEach(
       (b) =>

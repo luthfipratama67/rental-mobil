@@ -21,3 +21,90 @@ html { scroll-behavior: smooth; }
   #modal { position:static; background:none; }
   .no-print { display:none!important; }
 }
+
+/* ================================
+   RESPONSIVE GLOBAL
+================================ */
+
+/* Mencegah halaman melebar di luar layar */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+/* Tablet dan HP */
+@media (max-width: 768px) {
+  body {
+    font-size: 14px;
+  }
+
+  .btn {
+    padding: .65rem .85rem;
+    font-size: .85rem;
+  }
+
+  .input {
+    padding: .7rem;
+    font-size: 16px;
+  }
+
+  .kursi {
+    width: 2.3rem;
+    height: 2.3rem;
+    font-size: .7rem;
+  }
+
+  table {
+    min-width: 600px;
+  }
+}
+
+/* HP kecil */
+@media (max-width: 480px) {
+  body {
+    font-size: 13px;
+  }
+
+  .btn {
+    padding: .6rem .7rem;
+    gap: .3rem;
+  }
+
+  .kursi {
+    width: 2rem;
+    height: 2rem;
+    border-radius: .5rem;
+  }
+}
+/* RESPONSIVE DENAH KURSI */
+.kursi {
+  width: 100%;
+  max-width: 2.75rem;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  justify-self: center;
+}
+
+@media (max-width: 768px) {
+  .kursi {
+    max-width: 2.3rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .kursi {
+    max-width: 2rem;
+  }
+}

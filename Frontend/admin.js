@@ -50,10 +50,36 @@ async function apiAdmin(path, method = "GET", body) {
     sessionStorage.removeItem("admin");
     sessionStorage.removeItem("admin_data");
 
-    alert("Sesi admin berakhir. Silakan login kembali.");
-    window.location.href = "index.html";
+    tutupModal();
 
-    throw new Error("Sesi admin berakhir.");
+modal(`
+  <div class="text-center">
+    <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-600 text-2xl">
+      !
+    </div>
+
+    <h3 class="text-xl font-extrabold">
+      Sesi Admin Berakhir
+    </h3>
+
+    <p class="mt-2 text-sm text-slate-500">
+      Sesi admin berakhir. Silakan login kembali.
+    </p>
+
+    <button
+      type="button"
+      id="loginUlang"
+      class="btn mt-6 w-full bg-amber-500 text-slate-950">
+      Kembali ke Login
+    </button>
+  </div>
+`, "max-w-sm");
+
+document.querySelector("#loginUlang").onclick = () => {
+  window.location.href = "index.html";
+};
+
+throw new Error("Sesi admin berakhir.");
   }
 
   if (!response.ok) {
@@ -274,19 +300,22 @@ async function muat() {
 function render() {
   $("#judul").textContent = MENU[halaman];
 
-  $("#menu").innerHTML = Object.entries(MENU)
+  
+    $("#menu").innerHTML = Object.entries(MENU)
     .map(([k, v]) => `
       <button
+        type="button"
         data-menu="${k}"
-        class="whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm font-medium transition ${
-          k === halaman
-            ? "bg-amber-500 text-slate-950"
-            : "hover:bg-white/10"
-        }">
-        ${v}
-      </button>
-    `)
-    .join("");
+        class="w-auto shrink-0 whitespace-nowrap rounded-xl px-3 py-2 text-left text-xs font-medium transition sm:text-sm md:w-full md:shrink-0 ${
+        k === halaman
+          ? "bg-amber-500 text-slate-950"
+          : "hover:bg-white/10"
+      }">
+      ${v}
+    </button>
+  `)
+  .join("");
+
 
   const isi = $("#isi");
 
@@ -769,35 +798,40 @@ function lihat(id) {
     const { status: s, bayar } = t.dataset;
 
     if (bayar === "terverifikasi") {
-      const pesanKonfirmasi = tunai
-        ? "Pastikan uang tunai sudah diterima. Ubah status menjadi Lunas?"
-        : "Pastikan bukti transfer sudah diperiksa. Verifikasi pembayaran?";
+  const pesanKonfirmasi = tunai
+    ? "Pastikan uang tunai sudah diterima. Ubah status menjadi Lunas?"
+    : "Pastikan bukti transfer sudah diperiksa. Verifikasi pembayaran?";
 
-      if (!confirm(pesanKonfirmasi)) return;
-    }
+  const yakin = await konfirmasiPembayaran(pesanKonfirmasi);
 
-    if (
-      bayar === "ditolak" &&
-      !confirm("Yakin menolak bukti pembayaran ini?")
-    ) {
-      return;
-    }
+  if (!yakin) return;
+}
 
-    if (
-      s === "dikonfirmasi" &&
-      !pembayaranLunas(b) &&
-      !confirm("Pembayaran belum lunas. Tetap terima pemesanan?")
-    ) {
-      return;
-    }
+    if (bayar === "ditolak") {
+  const yakin = await konfirmasiPembayaran(
+    "Yakin menolak bukti pembayaran ini?"
+  );
 
-    if (
-      CONFIG.STATUS_BATAL.includes(s) &&
-      !confirm("Yakin? Kursi pesanan ini akan dilepas.")
-    ) {
-      return;
-    }
+  if (!yakin) return;
+}
 
+    if (s === "dikonfirmasi" && !pembayaranLunas(b)) {
+  const yakin = await konfirmasiPembayaran(
+    "Pembayaran belum lunas. Tetap terima pemesanan?",
+    "Konfirmasi Pemesanan"
+  );
+
+  if (!yakin) return;
+}
+
+    if (CONFIG.STATUS_BATAL.includes(s)) {
+  const yakin = await konfirmasiPembayaran(
+    "Yakin? Kursi pesanan ini akan dilepas.",
+    "Konfirmasi Pembatalan"
+  );
+
+  if (!yakin) return;
+}
     t.disabled = true;
 
     try {
@@ -828,17 +862,6 @@ function lihat(id) {
             status_pemesanan: s
           }
         );
-
-        if (CONFIG.STATUS_BATAL.includes(s)) {
-          for (const d of D.detail_kursi.filter(
-            (x) => x.id_pemesanan == id
-          )) {
-            await apiAdmin(
-              `detail_kursi/${d.id_detail_kursi}`,
-              "DELETE"
-            );
-          }
-        }
       }
 
       await muat();
@@ -860,6 +883,102 @@ function lihat(id) {
   });
 }
 
+
+function konfirmasiHapus() {
+  return new Promise((resolve) => {
+    const el = modal(`
+      <div class="text-center">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-rose-100 text-rose-600 text-2xl">
+          !
+        </div>
+
+        <h3 class="text-xl font-extrabold">
+          Konfirmasi Penghapusan
+        </h3>
+
+        <p class="mt-2 text-sm text-slate-500">
+          Yakin ingin menghapus data ini?
+          Tindakan ini tidak dapat dibatalkan.
+        </p>
+
+        <div class="mt-6 flex justify-center gap-3">
+          <button
+            type="button"
+            id="batalHapus"
+            class="btn btn-garis">
+            Batal
+          </button>
+
+          <button
+            type="button"
+            id="setujuHapus"
+            class="btn bg-rose-600 text-white">
+            Ya, Hapus
+          </button>
+        </div>
+      </div>
+    `, "max-w-sm");
+
+    el.querySelector("#batalHapus").onclick = () => {
+      tutupModal();
+      resolve(false);
+    };
+
+    el.querySelector("#setujuHapus").onclick = () => {
+      tutupModal();
+      resolve(true);
+    };
+  });
+}
+
+function konfirmasiPembayaran(
+  pesan,
+  judul = "Konfirmasi Pembayaran"
+) {
+  return new Promise((resolve) => {
+    const el = modal(`
+      <div class="text-center">
+        <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-600 text-2xl">
+          !
+        </div>
+
+        <h3 class="text-xl font-extrabold">
+          ${judul}
+        </h3>
+
+        <p class="mt-2 text-sm text-slate-500">
+          ${pesan}
+        </p>
+
+        <div class="mt-6 flex justify-center gap-3">
+          <button
+            type="button"
+            id="batalPembayaran"
+            class="btn btn-garis">
+            Batal
+          </button>
+
+          <button
+            type="button"
+            id="setujuPembayaran"
+            class="btn bg-amber-500 text-slate-950">
+            Ya, Lanjutkan
+          </button>
+        </div>
+      </div>
+    `, "max-w-sm");
+
+    el.querySelector("#batalPembayaran").onclick = () => {
+      tutupModal();
+      resolve(false);
+    };
+
+    el.querySelector("#setujuPembayaran").onclick = () => {
+      tutupModal();
+      resolve(true);
+    };
+  });
+}
 
 /* ---------- CRUD UMUM ---------- */
 
@@ -1393,8 +1512,9 @@ document.addEventListener("click", async (e) => {
 
     const idHapus = tombolHapus.dataset.hapus;
 
-    if (!confirm("Yakin ingin menghapus data ini?")) {
-      return;
+    const yakin = await konfirmasiHapus();
+  if (!yakin) {
+    return;
     }
 
     tombolHapus.disabled = true;

@@ -195,15 +195,16 @@ app.post("/api/pemesanan", async (req, res) => {
     // PEMESANAN BUS
     // =================================
     if (jenis_pemesanan === "bus") {
-      if (
-        !id_jadwal ||
-        !Number.isInteger(Number(id_jadwal)) ||
-        Number(id_jadwal) < 1 ||
-        !Array.isArray(kursi) ||
-        kursi.length !== Number(jumlah_penumpang) ||
-        new Set(kursi.map(Number)).size !== kursi.length ||
-        kursi.some((id) => !Number.isInteger(Number(id)) || Number(id) < 1)
-      ) {
+     if (
+  !id_jadwal ||
+  !Number.isInteger(Number(id_jadwal)) ||
+  Number(id_jadwal) < 1 ||
+  !Array.isArray(kursi) ||
+  kursi.length !== Number(jumlah_penumpang) ||
+  Number(jumlah_penumpang) > Number(v.kapasitas) ||
+  new Set(kursi.map(Number)).size !== kursi.length ||
+  kursi.some((id) => !Number.isInteger(Number(id)) || Number(id) < 1)
+) {
         throw new Error("Jadwal atau pilihan kursi tidak valid.");
       }
 
@@ -628,6 +629,47 @@ function buatCRUD(namaTabel, konfigurasi) {
     try {
       const data = req.body;
 
+// ----------------------------
+// VALIDASI JADWAL BUS
+// ----------------------------
+
+if (namaTabel === "jadwal_bus") {
+  const idKendaraan = data.id_kendaraan;
+
+  if (!idKendaraan) {
+    return res.status(400).json({
+      pesan: "Kendaraan bus harus dipilih.",
+    });
+  }
+
+  const cekKendaraan = await db.query(
+    `SELECT jenis, status
+     FROM kendaraan
+     WHERE id_kendaraan = $1`,
+    [idKendaraan],
+  );
+
+  if (cekKendaraan.rowCount === 0) {
+    return res.status(404).json({
+      pesan: "Kendaraan tidak ditemukan.",
+    });
+  }
+
+  const kendaraan = cekKendaraan.rows[0];
+
+  if (String(kendaraan.jenis).toLowerCase() !== "bus") {
+    return res.status(400).json({
+      pesan: "Jadwal bus hanya boleh menggunakan kendaraan jenis bus.",
+    });
+  }
+
+  if (kendaraan.status !== "aktif") {
+    return res.status(400).json({
+      pesan: "Kendaraan bus sedang tidak aktif.",
+    });
+  }
+}
+
       // ----------------------------
       // VALIDASI KENDARAAN
       // ----------------------------
@@ -753,6 +795,57 @@ function buatCRUD(namaTabel, konfigurasi) {
           pesan: "ID harus berupa angka.",
         });
       }
+
+
+      // ----------------------------
+      // VALIDASI EDIT JADWAL BUS
+      // ----------------------------
+
+      if (namaTabel === "jadwal_bus") {
+        const jadwalLama = await db.query(
+          `SELECT id_kendaraan
+           FROM jadwal_bus
+           WHERE id_jadwal = $1`,
+          [nilaiId],
+        );
+
+        if (jadwalLama.rowCount === 0) {
+          return res.status(404).json({
+            pesan: "Jadwal bus tidak ditemukan.",
+          });
+        }
+
+        const idKendaraan =
+          data.id_kendaraan ?? jadwalLama.rows[0].id_kendaraan;
+
+        const cekKendaraan = await db.query(
+          `SELECT jenis, status
+           FROM kendaraan
+           WHERE id_kendaraan = $1`,
+          [idKendaraan],
+        );
+
+        if (cekKendaraan.rowCount === 0) {
+          return res.status(404).json({
+            pesan: "Kendaraan tidak ditemukan.",
+          });
+        }
+
+        const kendaraan = cekKendaraan.rows[0];
+
+        if (String(kendaraan.jenis).toLowerCase() !== "bus") {
+          return res.status(400).json({
+            pesan: "Jadwal bus hanya boleh menggunakan kendaraan jenis bus.",
+          });
+        }
+
+        if (kendaraan.status !== "aktif") {
+          return res.status(400).json({
+            pesan: "Kendaraan bus sedang tidak aktif.",
+          });
+        }
+      }
+
 
       // ----------------------------
       // VALIDASI STATUS PEMBAYARAN
@@ -1225,6 +1318,94 @@ app.post("/api/tiket/bukti", async (req, res) => {
     });
   }
 });
+
+
+// =====================================
+// API PUBLIK PEMBATALAN PESANAN
+// =====================================
+app.post("/api/tiket/batal", async (req, res) => {
+  let client;
+  let transaksi = false;
+
+  try {
+    const { kode_booking, nomor_whatsapp } = req.body;
+
+    if (!kode_booking || !nomor_whatsapp) {
+      return res.status(400).json({
+        pesan: "Kode booking dan nomor WhatsApp wajib diisi.",
+      });
+    }
+
+    client = await db.connect();
+
+    await client.query("BEGIN");
+    transaksi = true;
+
+    const hasil = await client.query(
+      `SELECT
+         p.id_pemesanan,
+         p.status_pemesanan,
+         pl.nomor_whatsapp
+       FROM pemesanan p
+       JOIN pelanggan pl
+         ON pl.id_pelanggan = p.id_pelanggan
+       WHERE UPPER(p.kode_booking) = UPPER($1)
+         AND regexp_replace(pl.nomor_whatsapp, '\\D', '', 'g')
+             = regexp_replace($2, '\\D', '', 'g')
+       FOR UPDATE OF p`,
+      [kode_booking.trim(), nomor_whatsapp.trim()],
+    );
+
+    if (!hasil.rowCount) {
+      await client.query("ROLLBACK");
+      transaksi = false;
+
+      return res.status(404).json({
+        pesan: "Data pesanan tidak cocok.",
+      });
+    }
+
+    const pesanan = hasil.rows[0];
+
+    if (
+      !["menunggu_pembayaran", "dikonfirmasi"].includes(
+        pesanan.status_pemesanan,
+      )
+    ) {
+      await client.query("ROLLBACK");
+      transaksi = false;
+
+      return res.status(400).json({
+        pesan: "Pesanan tidak dapat dibatalkan pada status saat ini.",
+      });
+    }
+
+    await client.query(
+      `UPDATE pemesanan
+       SET status_pemesanan = 'dibatalkan'
+       WHERE id_pemesanan = $1`,
+      [pesanan.id_pemesanan],
+    );
+
+    await client.query("COMMIT");
+    transaksi = false;
+
+    return res.json({
+      pesan: "Pesanan berhasil dibatalkan.",
+    });
+  } catch (error) {
+    if (transaksi) await client.query("ROLLBACK");
+
+    console.error("ERROR PEMBATALAN PESANAN:", error);
+
+    return res.status(500).json({
+      pesan: "Gagal membatalkan pesanan.",
+    });
+  } finally {
+    if (client) client.release();
+  }
+});
+
 
 // ================================
 // API PUBLIK KURSI TERISI
