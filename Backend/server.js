@@ -41,7 +41,8 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
 
   message: {
-    pesan: "Terlalu banyak permintaan. Silakan coba kembali beberapa saat lagi.",
+    pesan:
+      "Terlalu banyak permintaan. Silakan coba kembali beberapa saat lagi.",
   },
 });
 
@@ -75,11 +76,11 @@ app.get("/", (req, res) => {
 // API PUBLIK CHECKOUT PEMESANAN
 // =====================================
 app.post("/api/pemesanan", async (req, res) => {
- let client;
-let transaksi = false;
+  let client;
+  let transaksi = false;
 
-try {
-  client = await db.connect();
+  try {
+    client = await db.connect();
     const {
       pelanggan,
       id_kendaraan,
@@ -194,19 +195,17 @@ try {
     // PEMESANAN BUS
     // =================================
     if (jenis_pemesanan === "bus") {
-    
-if (
-  !id_jadwal ||
-  !Number.isInteger(Number(id_jadwal)) ||
-  Number(id_jadwal) < 1 ||
-  !Array.isArray(kursi) ||
-  kursi.length !== Number(jumlah_penumpang) ||
-  new Set(kursi.map(Number)).size !== kursi.length ||
-  kursi.some((id) => !Number.isInteger(Number(id)) || Number(id) < 1)
-) {
-  throw new Error("Jadwal atau pilihan kursi tidak valid.");
-}
-
+      if (
+        !id_jadwal ||
+        !Number.isInteger(Number(id_jadwal)) ||
+        Number(id_jadwal) < 1 ||
+        !Array.isArray(kursi) ||
+        kursi.length !== Number(jumlah_penumpang) ||
+        new Set(kursi.map(Number)).size !== kursi.length ||
+        kursi.some((id) => !Number.isInteger(Number(id)) || Number(id) < 1)
+      ) {
+        throw new Error("Jadwal atau pilihan kursi tidak valid.");
+      }
 
       const jadwal = await client.query(
         `SELECT jb.*,TO_CHAR(jb.tanggal_berangkat, 'YYYY-MM-DD') AS tanggal_berangkat_format,r.kota_tujuan FROM jadwal_bus jb
@@ -271,10 +270,9 @@ if (
     // =================================
     // SIMPAN DATA PELANGGAN
     // =================================
-    await client.query(
-      "SELECT pg_advisory_xact_lock(hashtext($1))",
-      [pelanggan.nomor_ktp.trim()],
-    );
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+      pelanggan.nomor_ktp.trim(),
+    ]);
 
     let dataPelanggan = await client.query(
       `SELECT id_pelanggan
@@ -408,8 +406,8 @@ if (
       pesan: err.message || "Gagal membuat pemesanan.",
     });
   } finally {
-  if (client) client.release();
-}
+    if (client) client.release();
+  }
 });
 // ================================
 // VERIFIKASI TOKEN ADMIN
@@ -445,29 +443,17 @@ function verifikasiAdmin(req, res, next) {
 const tabel = {
   pelanggan: {
     id: "id_pelanggan",
-    kolom: [
-      "nama",
-      "nomor_ktp",
-      "nomor_whatsapp",
-      "email",
-    ],
+    kolom: ["nama", "nomor_ktp", "nomor_whatsapp", "email"],
   },
 
   kategori_kendaraan: {
     id: "id_kategori",
-    kolom: [
-      "nama_kategori",
-      "deskripsi",
-    ],
+    kolom: ["nama_kategori", "deskripsi"],
   },
 
   sopir: {
     id: "id_sopir",
-    kolom: [
-      "nama_sopir",
-      "nomor_telepon",
-      "status",
-    ],
+    kolom: ["nama_sopir", "nomor_telepon", "status"],
   },
 
   kendaraan: {
@@ -489,13 +475,7 @@ const tabel = {
 
   rute: {
     id: "id_rute",
-    kolom: [
-      "kota_asal",
-      "kota_tujuan",
-      "jarak_km",
-      "tarif_dasar",
-      "status",
-    ],
+    kolom: ["kota_asal", "kota_tujuan", "jarak_km", "tarif_dasar", "status"],
   },
 
   jadwal_bus: {
@@ -512,10 +492,7 @@ const tabel = {
 
   kursi: {
     id: "id_kursi",
-    kolom: [
-      "id_kendaraan",
-      "nomor_kursi",
-    ],
+    kolom: ["id_kendaraan", "nomor_kursi"],
   },
 
   pemesanan: {
@@ -538,11 +515,7 @@ const tabel = {
 
   detail_kursi: {
     id: "id_detail_kursi",
-    kolom: [
-      "id_pemesanan",
-      "id_jadwal",
-      "id_kursi",
-    ],
+    kolom: ["id_pemesanan", "id_jadwal", "id_kursi"],
   },
 
   pembayaran: {
@@ -592,7 +565,7 @@ function buatCRUD(namaTabel, konfigurasi) {
   app.get(`/api/admin/${namaTabel}`, async (req, res) => {
     try {
       const hasil = await db.query(
-        `SELECT * FROM ${namaTabel} ORDER BY ${id} DESC`
+        `SELECT * FROM ${namaTabel} ORDER BY ${id} DESC`,
       );
 
       return res.json({
@@ -600,7 +573,6 @@ function buatCRUD(namaTabel, konfigurasi) {
         jumlah: hasil.rowCount,
         data: hasil.rows,
       });
-
     } catch (error) {
       console.error("ERROR READ:", error);
 
@@ -626,7 +598,7 @@ function buatCRUD(namaTabel, konfigurasi) {
 
       const hasil = await db.query(
         `SELECT * FROM ${namaTabel} WHERE ${id} = $1`,
-        [nilaiId]
+        [nilaiId],
       );
 
       if (hasil.rowCount === 0) {
@@ -639,7 +611,6 @@ function buatCRUD(namaTabel, konfigurasi) {
         pesan: "Detail data berhasil diambil.",
         data: hasil.rows[0],
       });
-
     } catch (error) {
       console.error("ERROR DETAIL:", error);
 
@@ -672,7 +643,7 @@ function buatCRUD(namaTabel, konfigurasi) {
 
         const cekKendaraan = await db.query(
           `SELECT status FROM kendaraan WHERE id_kendaraan = $1`,
-          [idKendaraan]
+          [idKendaraan],
         );
 
         if (cekKendaraan.rowCount === 0) {
@@ -707,9 +678,8 @@ function buatCRUD(namaTabel, konfigurasi) {
       // FILTER KOLOM
       // ----------------------------
 
-      const kolomMasuk = kolom.filter(
-        (namaKolom) =>
-          Object.prototype.hasOwnProperty.call(data, namaKolom)
+      const kolomMasuk = kolom.filter((namaKolom) =>
+        Object.prototype.hasOwnProperty.call(data, namaKolom),
       );
 
       if (kolomMasuk.length === 0) {
@@ -718,13 +688,9 @@ function buatCRUD(namaTabel, konfigurasi) {
         });
       }
 
-      const nilai = kolomMasuk.map(
-        (namaKolom) => data[namaKolom]
-      );
+      const nilai = kolomMasuk.map((namaKolom) => data[namaKolom]);
 
-      const placeholder = kolomMasuk.map(
-        (_, index) => `$${index + 1}`
-      );
+      const placeholder = kolomMasuk.map((_, index) => `$${index + 1}`);
 
       const query = `
         INSERT INTO ${namaTabel}
@@ -739,7 +705,6 @@ function buatCRUD(namaTabel, konfigurasi) {
         pesan: "Data berhasil ditambahkan.",
         data: hasil.rows[0],
       });
-
     } catch (error) {
       console.error("ERROR CREATE:", {
         tabel: namaTabel,
@@ -757,7 +722,8 @@ function buatCRUD(namaTabel, konfigurasi) {
 
       if (error.code === "23503") {
         return res.status(409).json({
-          pesan: "Data tidak dapat ditambahkan karena referensi tidak ditemukan atau masih digunakan.",
+          pesan:
+            "Data tidak dapat ditambahkan karena referensi tidak ditemukan atau masih digunakan.",
         });
       }
 
@@ -807,9 +773,8 @@ function buatCRUD(namaTabel, konfigurasi) {
       // FILTER KOLOM
       // ----------------------------
 
-      const kolomMasuk = kolom.filter(
-        (namaKolom) =>
-          Object.prototype.hasOwnProperty.call(data, namaKolom)
+      const kolomMasuk = kolom.filter((namaKolom) =>
+        Object.prototype.hasOwnProperty.call(data, namaKolom),
       );
 
       if (kolomMasuk.length === 0) {
@@ -818,13 +783,10 @@ function buatCRUD(namaTabel, konfigurasi) {
         });
       }
 
-      const nilai = kolomMasuk.map(
-        (namaKolom) => data[namaKolom]
-      );
+      const nilai = kolomMasuk.map((namaKolom) => data[namaKolom]);
 
       const setQuery = kolomMasuk.map(
-        (namaKolom, index) =>
-          `${namaKolom} = $${index + 1}`
+        (namaKolom, index) => `${namaKolom} = $${index + 1}`,
       );
 
       nilai.push(nilaiId);
@@ -839,21 +801,21 @@ function buatCRUD(namaTabel, konfigurasi) {
       const hasil = await db.query(query, nilai);
 
       // Sinkronisasi status pemesanan setelah pembayaran diverifikasi
-if (
-  namaTabel === "pembayaran" &&
-  data.status_pembayaran === "terverifikasi"
-) {
-  await db.query(
-    `UPDATE pemesanan
+      if (
+        namaTabel === "pembayaran" &&
+        data.status_pembayaran === "terverifikasi"
+      ) {
+        await db.query(
+          `UPDATE pemesanan
      SET status_pemesanan = 'dikonfirmasi'
      WHERE id_pemesanan = (
        SELECT id_pemesanan
        FROM pembayaran
        WHERE id_pembayaran = $1
      )`,
-    [nilaiId]
-  );
-}
+          [nilaiId],
+        );
+      }
 
       if (hasil.rowCount === 0) {
         return res.status(404).json({
@@ -865,7 +827,6 @@ if (
         pesan: "Data berhasil diperbarui.",
         data: hasil.rows[0],
       });
-
     } catch (error) {
       console.error("ERROR UPDATE:", {
         tabel: namaTabel,
@@ -884,7 +845,8 @@ if (
 
       if (error.code === "23503") {
         return res.status(409).json({
-          pesan: "Data tidak dapat diperbarui karena referensi tidak ditemukan atau masih digunakan.",
+          pesan:
+            "Data tidak dapat diperbarui karena referensi tidak ditemukan atau masih digunakan.",
         });
       }
 
@@ -918,7 +880,7 @@ if (
         `DELETE FROM ${namaTabel}
          WHERE ${id} = $1
          RETURNING *`,
-        [nilaiId]
+        [nilaiId],
       );
 
       if (hasil.rowCount === 0) {
@@ -931,7 +893,6 @@ if (
         pesan: "Data berhasil dihapus.",
         data: hasil.rows[0],
       });
-
     } catch (error) {
       console.error("ERROR DELETE:", {
         tabel: namaTabel,
@@ -946,7 +907,8 @@ if (
 
       if (error.code === "23503" && namaTabel === "kendaraan") {
         return res.status(409).json({
-          pesan: "Kendaraan tidak dapat dihapus karena masih memiliki riwayat pemesanan atau digunakan oleh data lain.",
+          pesan:
+            "Kendaraan tidak dapat dihapus karena masih memiliki riwayat pemesanan atau digunakan oleh data lain.",
         });
       }
 
@@ -964,7 +926,6 @@ if (
     }
   });
 }
-
 
 // ================================
 // LOGIN ADMINISTRATOR
@@ -984,7 +945,7 @@ app.post("/api/login", loginLimiter, async (req, res) => {
       `SELECT id_admin, username, password_hash
        FROM administrator
        WHERE username = $1`,
-      [username]
+      [username],
     );
 
     if (result.rowCount === 0) {
@@ -999,25 +960,19 @@ app.post("/api/login", loginLimiter, async (req, res) => {
 
     // Memeriksa password bcrypt atau password lama.
     if (/^\$2[aby]\$/.test(admin.password_hash)) {
-      cocok = await bcrypt.compare(
-        String(password),
-        admin.password_hash
-      );
+      cocok = await bcrypt.compare(String(password), admin.password_hash);
     } else {
       cocok = String(password) === admin.password_hash;
 
       // Migrasi password lama menjadi bcrypt.
       if (cocok) {
-        const passwordBaru = await bcrypt.hash(
-          String(password),
-          12
-        );
+        const passwordBaru = await bcrypt.hash(String(password), 12);
 
         await db.query(
           `UPDATE administrator
            SET password_hash = $1
            WHERE id_admin = $2`,
-          [passwordBaru, admin.id_admin]
+          [passwordBaru, admin.id_admin],
         );
       }
     }
@@ -1037,7 +992,7 @@ app.post("/api/login", loginLimiter, async (req, res) => {
       JWT_SECRET,
       {
         expiresIn: JWT_EXPIRES_IN,
-      }
+      },
     );
 
     return res.json({
@@ -1048,7 +1003,6 @@ app.post("/api/login", loginLimiter, async (req, res) => {
         token,
       },
     });
-
   } catch (error) {
     console.error("ERROR LOGIN:", error);
 
@@ -1187,11 +1141,7 @@ app.post("/api/tiket/cari", async (req, res) => {
 // =====================================
 app.post("/api/tiket/bukti", async (req, res) => {
   try {
-    const {
-      kode_booking,
-      nomor_whatsapp,
-      bukti_pembayaran,
-    } = req.body;
+    const { kode_booking, nomor_whatsapp, bukti_pembayaran } = req.body;
 
     if (!kode_booking || !nomor_whatsapp || !bukti_pembayaran) {
       return res.status(400).json({
@@ -1205,7 +1155,8 @@ app.post("/api/tiket/bukti", async (req, res) => {
       bukti_pembayaran.length > 5 * 1024 * 1024
     ) {
       return res.status(400).json({
-        pesan: "Bukti harus berupa gambar JPG, PNG, atau WEBP dengan ukuran maksimal sekitar 3,75 MB.",
+        pesan:
+          "Bukti harus berupa gambar JPG, PNG, atau WEBP dengan ukuran maksimal sekitar 3,75 MB.",
       });
     }
 
@@ -1298,7 +1249,7 @@ app.get("/api/kursi-terisi/:idJadwal", async (req, res) => {
       WHERE dk.id_jadwal = $1
         AND p.status_pemesanan NOT IN ('ditolak', 'dibatalkan')
       `,
-      [idJadwal]
+      [idJadwal],
     );
 
     res.json({
@@ -1313,8 +1264,6 @@ app.get("/api/kursi-terisi/:idJadwal", async (req, res) => {
     });
   }
 });
-
-
 
 // MENGAMBIL KURSI BERDASARKAN KENDARAAN
 app.get("/api/kursi/:idKendaraan", async (req, res) => {
@@ -1340,7 +1289,7 @@ app.get("/api/kursi/:idKendaraan", async (req, res) => {
         AND v.status = 'aktif'
       ORDER BY k.nomor_kursi
       `,
-      [idKendaraan]
+      [idKendaraan],
     );
 
     res.json({
@@ -1465,7 +1414,6 @@ app.get("/api/jadwal_bus", async (req, res) => {
     });
   }
 });
-
 
 // ================================
 // MELINDUNGI SELURUH ENDPOINT ADMIN
