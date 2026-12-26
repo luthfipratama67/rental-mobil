@@ -102,9 +102,9 @@ CREATE TABLE pembayaran (
   id_pemesanan INTEGER NOT NULL UNIQUE REFERENCES pemesanan(id_pemesanan) ON DELETE CASCADE,
   metode_pembayaran VARCHAR(30) NOT NULL,
   jumlah_bayar NUMERIC(14,2) NOT NULL CHECK (jumlah_bayar >= 0),
-  bukti_pembayaran VARCHAR(255),
+  bukti_pembayaran TEXT,
   status_pembayaran VARCHAR(20) NOT NULL DEFAULT 'menunggu_verifikasi'
-    CHECK (status_pembayaran IN ('menunggu_verifikasi','terverifikasi','ditolak')),
+  CHECK (status_pembayaran IN ('belum_bayar','menunggu_verifikasi','terverifikasi','ditolak')),
   tanggal_bayar TIMESTAMP,
   diverifikasi_pada TIMESTAMP
 );
