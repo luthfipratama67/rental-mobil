@@ -39,7 +39,7 @@ CREATE TABLE kendaraan (
   harga_per_hari NUMERIC(14,2) NOT NULL CHECK (harga_per_hari >= 0),
   deskripsi TEXT,
   fasilitas TEXT,
-  gambar VARCHAR(255),
+  gambar TEXT,
   status VARCHAR(20) NOT NULL DEFAULT 'aktif' CHECK (status IN ('aktif','nonaktif','perawatan'))
 );
 
