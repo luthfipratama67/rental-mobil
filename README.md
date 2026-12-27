@@ -16,7 +16,7 @@ Aplikasi web untuk menyewa mobil dan memesan kursi bus tanpa membuat akun, dilen
 - Dashboard ringkasan dan grafik pendapatan 6 bulan
 - Menerima, menolak, memulai, dan menyelesaikan pesanan
 - Memverifikasi pembayaran
-- Mengelola kendaraan, kategori, sopir, rute, jadwal, kursi, dan pelanggan
+- Mengelola kendaraan, kategori, rute, jadwal, kursi, dan pelanggan
 - Membuat denah kursi bus otomatis
 - Laporan per periode dengan unduhan CSV
 - Template pesan WhatsApp
@@ -71,7 +71,7 @@ stateDiagram-v2
 ### Alur admin
 
 1. Login di `admin.html`.
-2. Siapkan data master: kategori, sopir (opsional), lalu kendaraan.
+2. Siapkan data master: kategori, lalu kendaraan.
 3. Untuk bus: buat rute, jadwal, dan kursi.
 4. Periksa pesanan masuk dan bukti pembayaran.
 5. Verifikasi pembayaran, mulai perjalanan, lalu selesaikan.
