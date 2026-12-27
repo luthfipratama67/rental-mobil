@@ -195,16 +195,16 @@ app.post("/api/pemesanan", async (req, res) => {
     // PEMESANAN BUS
     // =================================
     if (jenis_pemesanan === "bus") {
-     if (
-  !id_jadwal ||
-  !Number.isInteger(Number(id_jadwal)) ||
-  Number(id_jadwal) < 1 ||
-  !Array.isArray(kursi) ||
-  kursi.length !== Number(jumlah_penumpang) ||
-  Number(jumlah_penumpang) > Number(v.kapasitas) ||
-  new Set(kursi.map(Number)).size !== kursi.length ||
-  kursi.some((id) => !Number.isInteger(Number(id)) || Number(id) < 1)
-) {
+      if (
+        !id_jadwal ||
+        !Number.isInteger(Number(id_jadwal)) ||
+        Number(id_jadwal) < 1 ||
+        !Array.isArray(kursi) ||
+        kursi.length !== Number(jumlah_penumpang) ||
+        Number(jumlah_penumpang) > Number(v.kapasitas) ||
+        new Set(kursi.map(Number)).size !== kursi.length ||
+        kursi.some((id) => !Number.isInteger(Number(id)) || Number(id) < 1)
+      ) {
         throw new Error("Jadwal atau pilihan kursi tidak valid.");
       }
 
@@ -452,16 +452,10 @@ const tabel = {
     kolom: ["nama_kategori", "deskripsi"],
   },
 
-  sopir: {
-    id: "id_sopir",
-    kolom: ["nama_sopir", "nomor_telepon", "status"],
-  },
-
   kendaraan: {
     id: "id_kendaraan",
     kolom: [
       "id_kategori",
-      "id_sopir",
       "nama_kendaraan",
       "jenis",
       "nomor_polisi",
@@ -629,46 +623,46 @@ function buatCRUD(namaTabel, konfigurasi) {
     try {
       const data = req.body;
 
-// ----------------------------
-// VALIDASI JADWAL BUS
-// ----------------------------
+      // ----------------------------
+      // VALIDASI JADWAL BUS
+      // ----------------------------
 
-if (namaTabel === "jadwal_bus") {
-  const idKendaraan = data.id_kendaraan;
+      if (namaTabel === "jadwal_bus") {
+        const idKendaraan = data.id_kendaraan;
 
-  if (!idKendaraan) {
-    return res.status(400).json({
-      pesan: "Kendaraan bus harus dipilih.",
-    });
-  }
+        if (!idKendaraan) {
+          return res.status(400).json({
+            pesan: "Kendaraan bus harus dipilih.",
+          });
+        }
 
-  const cekKendaraan = await db.query(
-    `SELECT jenis, status
+        const cekKendaraan = await db.query(
+          `SELECT jenis, status
      FROM kendaraan
      WHERE id_kendaraan = $1`,
-    [idKendaraan],
-  );
+          [idKendaraan],
+        );
 
-  if (cekKendaraan.rowCount === 0) {
-    return res.status(404).json({
-      pesan: "Kendaraan tidak ditemukan.",
-    });
-  }
+        if (cekKendaraan.rowCount === 0) {
+          return res.status(404).json({
+            pesan: "Kendaraan tidak ditemukan.",
+          });
+        }
 
-  const kendaraan = cekKendaraan.rows[0];
+        const kendaraan = cekKendaraan.rows[0];
 
-  if (String(kendaraan.jenis).toLowerCase() !== "bus") {
-    return res.status(400).json({
-      pesan: "Jadwal bus hanya boleh menggunakan kendaraan jenis bus.",
-    });
-  }
+        if (String(kendaraan.jenis).toLowerCase() !== "bus") {
+          return res.status(400).json({
+            pesan: "Jadwal bus hanya boleh menggunakan kendaraan jenis bus.",
+          });
+        }
 
-  if (kendaraan.status !== "aktif") {
-    return res.status(400).json({
-      pesan: "Kendaraan bus sedang tidak aktif.",
-    });
-  }
-}
+        if (kendaraan.status !== "aktif") {
+          return res.status(400).json({
+            pesan: "Kendaraan bus sedang tidak aktif.",
+          });
+        }
+      }
 
       // ----------------------------
       // VALIDASI KENDARAAN
@@ -796,7 +790,6 @@ if (namaTabel === "jadwal_bus") {
         });
       }
 
-
       // ----------------------------
       // VALIDASI EDIT JADWAL BUS
       // ----------------------------
@@ -845,7 +838,6 @@ if (namaTabel === "jadwal_bus") {
           });
         }
       }
-
 
       // ----------------------------
       // VALIDASI STATUS PEMBAYARAN
@@ -1319,7 +1311,6 @@ app.post("/api/tiket/bukti", async (req, res) => {
   }
 });
 
-
 // =====================================
 // API PUBLIK PEMBATALAN PESANAN
 // =====================================
@@ -1405,7 +1396,6 @@ app.post("/api/tiket/batal", async (req, res) => {
     if (client) client.release();
   }
 });
-
 
 // ================================
 // API PUBLIK KURSI TERISI

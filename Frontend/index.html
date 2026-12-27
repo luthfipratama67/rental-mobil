@@ -28,6 +28,7 @@
         </a>
 
         <div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs font-medium sm:gap-4 sm:text-sm">
+          <a href="#cara" class="hover:text-amber-400">Cara Pesan</a>
           <a href="#armada" class="hover:text-amber-400">Armada</a>
           <a href="#cek" class="hover:text-amber-400">Cek Pesanan</a>
           <a href="admin.html" class="text-slate-400 hover:text-white">Admin</a>
@@ -51,6 +52,11 @@
         >
           Pilih kursi, pesan, lalu berangkat.
         </h1>
+        <p class="mt-5 max-w-xl animate-naik text-base leading-7 text-slate-300 sm:text-lg" style="animation-delay: 0.15s">
+          Armada Pratama melayani sewa mobil harian dan pemesanan kursi bus secara
+          online. Lihat armada, tentukan jadwal, lalu bayar lewat transfer bank
+          atau tunai saat penjemputan.
+        </p>
         <div
           class="mt-8 flex animate-naik flex-col gap-3 sm:flex-row"
           style="animation-delay: 0.2s"
@@ -76,9 +82,41 @@
     </section>
 
     <main class="mx-auto max-w-6xl px-4">
+      <section id="cara" class="scroll-mt-20 pt-14">
+        <h2 class="text-3xl font-extrabold">Cara memesan</h2>
+        <p class="mt-2 max-w-2xl text-slate-500">
+          Tanpa daftar akun. Cukup empat langkah untuk memesan perjalanan Anda.
+        </p>
+        <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <li class="rounded-3xl bg-white p-5 shadow-sm">
+            <h3 class="font-bold">1. Pilih kendaraan</h3>
+            <p class="mt-2 text-sm leading-6 text-slate-500">Lihat daftar armada, lalu buka detail untuk mengetahui kapasitas, harga, dan fasilitasnya.</p>
+          </li>
+          <li class="rounded-3xl bg-white p-5 shadow-sm">
+            <h3 class="font-bold">2. Isi pemesanan</h3>
+            <p class="mt-2 text-sm leading-6 text-slate-500">Tentukan tanggal sewa mobil, atau pilih rute, jadwal, dan kursi bus. Lengkapi data diri Anda.</p>
+          </li>
+          <li class="rounded-3xl bg-white p-5 shadow-sm">
+            <h3 class="font-bold">3. Lakukan pembayaran</h3>
+            <p class="mt-2 text-sm leading-6 text-slate-500">Simpan kode booking. Unggah bukti transfer, atau bayar tunai saat penjemputan.</p>
+          </li>
+          <li class="rounded-3xl bg-white p-5 shadow-sm">
+            <h3 class="font-bold">4. Terima e-tiket</h3>
+            <p class="mt-2 text-sm leading-6 text-slate-500">Setelah pembayaran diverifikasi admin, buka menu Cek Pesanan untuk melihat e-tiket.</p>
+          </li>
+        </ol>
+      </section>
+
       <section id="armada" class="scroll-mt-20 py-14">
         <div class="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-          <h2 class="text-3xl font-extrabold">Armada kami</h2>
+          <div>
+            <h2 class="text-3xl font-extrabold">Armada kami</h2>
+            <p class="mt-2 max-w-xl text-slate-500">
+              Mobil untuk perjalanan pribadi dan keluarga, serta bus untuk bepergian
+              sesuai rute dan jadwal yang tersedia. Harga mobil dihitung per hari,
+              harga bus per kursi.
+            </p>
+          </div>
           <div class="flex w-full flex-wrap gap-2 sm:w-auto" id="filter">
             <button class="btn btn-gelap flex-1 sm:flex-none" data-jenis="">Semua</button>
             <button class="btn btn-garis flex-1 sm:flex-none" data-jenis="mobil">Mobil</button>
@@ -94,7 +132,9 @@
      <section id="cek" class="mb-16 scroll-mt-20 rounded-3xl bg-white p-4 shadow-sm sm:p-6 md:p-10">
         <h2 class="text-2xl font-extrabold">Cek pesanan</h2>
         <p class="text-slate-500">
-          Masukkan kode booking dan nomor WhatsApp yang dipakai saat memesan.
+          Masukkan kode booking dan nomor WhatsApp yang dipakai saat memesan. Di sini
+          Anda bisa melihat status, mengunggah bukti transfer, mencetak tiket, atau
+          membatalkan pesanan yang masih memenuhi syarat.
         </p>
         <form id="formCek" class="mt-5 grid grid-cols-1 gap-3 md:grid-cols-[1fr_1fr_auto]">
           <input

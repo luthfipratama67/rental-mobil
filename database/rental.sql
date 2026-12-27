@@ -21,17 +21,9 @@ CREATE TABLE kategori_kendaraan (
   deskripsi TEXT
 );
 
-CREATE TABLE sopir (
-  id_sopir SERIAL PRIMARY KEY,
-  nama_sopir VARCHAR(120) NOT NULL,
-  nomor_telepon VARCHAR(20),
-  status VARCHAR(20) NOT NULL DEFAULT 'aktif' CHECK (status IN ('aktif','nonaktif'))
-);
-
 CREATE TABLE kendaraan (
   id_kendaraan SERIAL PRIMARY KEY,
   id_kategori INTEGER REFERENCES kategori_kendaraan(id_kategori) ON DELETE RESTRICT,
-  id_sopir INTEGER REFERENCES sopir(id_sopir) ON DELETE SET NULL,
   nama_kendaraan VARCHAR(120) NOT NULL,
   jenis VARCHAR(20) NOT NULL CHECK (jenis IN ('mobil','bus')),
   nomor_polisi VARCHAR(20) UNIQUE NOT NULL,

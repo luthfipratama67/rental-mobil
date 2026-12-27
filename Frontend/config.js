@@ -10,7 +10,6 @@ window.CONFIG = {
   // Harus sama dengan nilai yang diterima kolom status (ENUM / CHECK) di database.
   STATUS: {
     kendaraan: ["aktif", "nonaktif", "perawatan"],
-    sopir: ["aktif", "nonaktif"],
     rute: ["aktif", "nonaktif"],
     jadwal: ["aktif", "nonaktif"],
     pemesanan: ["menunggu_pembayaran", "dikonfirmasi", "berlangsung", "selesai", "ditolak", "dibatalkan"],

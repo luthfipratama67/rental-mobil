@@ -2,7 +2,6 @@
 const TABEL = [
   "pelanggan",
   "kategori_kendaraan",
-  "sopir",
   "kendaraan",
   "rute",
   "jadwal_bus",
@@ -98,7 +97,6 @@ const MENU = {
   rute: "Rute & Tarif",
   jadwal_bus: "Jadwal Bus",
   kursi: "Kursi Bus",
-  sopir: "Sopir",
   pelanggan: "Pelanggan",
   laporan: "Laporan",
   template: "Template WA",
@@ -160,14 +158,6 @@ const FORM = {
     ]
   },
 
-  sopir: {
-    id: "id_sopir",
-    f: [
-      ["nama_sopir", "Nama"],
-      ["nomor_telepon", "Telepon"],
-      ["status", "Status", "select", status("sopir")]
-    ]
-  },
 
   kendaraan: {
     id: "id_kendaraan",
@@ -182,12 +172,6 @@ const FORM = {
         "Kategori",
         "select",
         opsi("kategori_kendaraan", "id_kategori", (x) => x.nama_kategori)
-      ],
-      [
-        "id_sopir",
-        "Sopir",
-        "select?",
-        opsi("sopir", "id_sopir", (x) => x.nama_sopir)
       ],
       ["nomor_polisi", "Nomor polisi"],
       ["kapasitas", "Kapasitas", "number"],
