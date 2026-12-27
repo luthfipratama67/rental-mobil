@@ -356,48 +356,37 @@ app.post("/api/pemesanan", async (req, res) => {
       pelanggan.nomor_ktp.trim(),
     ]);
 
+    // Data lama dipakai ulang hanya jika semuanya sama persis.
+    // Jika ada yang berbeda, dibuat baris baru agar data lama tidak tertimpa.
+    const dataDiri = [
+      pelanggan.nama.trim(),
+      pelanggan.nomor_ktp.trim(),
+      pelanggan.nomor_whatsapp.trim(),
+      pelanggan.email || null,
+    ];
+
     let dataPelanggan = await client.query(
       `SELECT id_pelanggan
        FROM pelanggan
-       WHERE nomor_ktp = $1
+       WHERE nama = $1
+         AND nomor_ktp = $2
+         AND nomor_whatsapp = $3
+         AND email IS NOT DISTINCT FROM $4
        LIMIT 1`,
-      [pelanggan.nomor_ktp.trim()],
+      dataDiri,
     );
 
-    let idPelanggan;
-
-    if (dataPelanggan.rowCount) {
-      idPelanggan = dataPelanggan.rows[0].id_pelanggan;
-
-      await client.query(
-        `UPDATE pelanggan
-         SET nama = $1,
-             nomor_whatsapp = $2,
-             email = $3
-         WHERE id_pelanggan = $4`,
-        [
-          pelanggan.nama.trim(),
-          pelanggan.nomor_whatsapp.trim(),
-          pelanggan.email || null,
-          idPelanggan,
-        ],
-      );
-    } else {
-      const baru = await client.query(
+    if (!dataPelanggan.rowCount) {
+      dataPelanggan = await client.query(
         `INSERT INTO pelanggan
          (nama, nomor_ktp, nomor_whatsapp, email)
          VALUES ($1, $2, $3, $4)
          RETURNING id_pelanggan`,
-        [
-          pelanggan.nama.trim(),
-          pelanggan.nomor_ktp.trim(),
-          pelanggan.nomor_whatsapp.trim(),
-          pelanggan.email || null,
-        ],
+        dataDiri,
       );
-
-      idPelanggan = baru.rows[0].id_pelanggan;
     }
+
+    const idPelanggan = dataPelanggan.rows[0].id_pelanggan;
 
     // =================================
     // BUAT KODE BOOKING
