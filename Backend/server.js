@@ -73,6 +73,61 @@ app.get("/", (req, res) => {
   });
 });
 // =====================================
+// CAPTCHA (dicek di server, sekali pakai)
+// =====================================
+const captchaAktif = new Map();
+
+app.get("/api/captcha", (req, res) => {
+  // Buang soal yang sudah kedaluwarsa
+  for (const [id, c] of captchaAktif) {
+    if (c.kedaluwarsa < Date.now()) captchaAktif.delete(id);
+  }
+
+  const a = crypto.randomInt(1, 10);
+  const b = crypto.randomInt(1, 10);
+  const id = crypto.randomUUID();
+
+  captchaAktif.set(id, {
+    jawaban: a + b,
+    kedaluwarsa: Date.now() + 10 * 60 * 1000,
+  });
+
+  res.json({ data: { id, soal: `${a} + ${b}` } });
+});
+
+function captchaBenar(id, jawaban) {
+  const c = captchaAktif.get(id);
+  captchaAktif.delete(id);
+
+  return Boolean(
+    c && c.kedaluwarsa > Date.now() && Number(jawaban) === c.jawaban,
+  );
+}
+
+// =====================================
+// VALIDASI DATA PEMESAN
+// =====================================
+function periksaPemesan({ pelanggan, lokasi_jemput, tujuan }) {
+  const teks = (v) => String(v ?? "").trim();
+  const nama = teks(pelanggan?.nama);
+  const email = teks(pelanggan?.email);
+  const wa = teks(pelanggan?.nomor_whatsapp)
+    .replace(/\D/g, "")
+    .replace(/^0/, "62");
+
+  if (nama.length < 3 || nama.length > 100) return "Nama harus 3-100 karakter.";
+  if (!/^\d{16}$/.test(teks(pelanggan?.nomor_ktp)))
+    return "Nomor KTP harus 16 digit angka.";
+  if (!/^628\d{7,12}$/.test(wa)) return "Nomor WhatsApp tidak valid.";
+  if (email && (email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
+    return "Format email tidak valid.";
+  if (teks(lokasi_jemput).length > 100 || teks(tujuan).length > 100)
+    return "Lokasi maksimal 100 karakter.";
+
+  return null;
+}
+
+// =====================================
 // API PUBLIK CHECKOUT PEMESANAN
 // =====================================
 app.post("/api/pemesanan", async (req, res) => {
@@ -117,6 +172,21 @@ app.post("/api/pemesanan", async (req, res) => {
     ) {
       return res.status(400).json({
         pesan: "Jumlah penumpang tidak valid.",
+      });
+    }
+
+    const salah = periksaPemesan(req.body);
+
+    if (salah) {
+      return res.status(400).json({ pesan: salah });
+    }
+
+    if (
+      req.body.website ||
+      !captchaBenar(req.body.captcha_id, req.body.captcha)
+    ) {
+      return res.status(400).json({
+        pesan: "Verifikasi anti-bot salah atau kedaluwarsa.",
       });
     }
 
@@ -258,6 +328,17 @@ app.post("/api/pemesanan", async (req, res) => {
       if (kursiTerpakai.rowCount) {
         throw new Error("Ada kursi yang sudah dipesan.");
       }
+
+      // Lepas catatan kursi milik pesanan yang batal/ditolak
+      await client.query(
+        `DELETE FROM detail_kursi dk
+         USING pemesanan p
+         WHERE p.id_pemesanan = dk.id_pemesanan
+           AND dk.id_jadwal = $1
+           AND dk.id_kursi = ANY($2::int[])
+           AND p.status_pemesanan IN ('ditolak', 'dibatalkan')`,
+        [id_jadwal, idsKursi],
+      );
 
       kursiDipilih = idsKursi;
       idJadwal = Number(id_jadwal);

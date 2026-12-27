@@ -4,8 +4,6 @@ window.CONFIG = {
   NAMA_USAHA: "Armada Pratama",
   REKENING: "BCA 1234567890 a.n. Armada Pratama",
   MAKS_KURSI: null, // Maksimal kursi per kendaraan (null = tidak dibatasi)
-  // PIN demo: HANYA menyembunyikan tampilan, bukan keamanan sungguhan.
-  PIN_ADMIN_DEMO: "admin123",
 
   // Harus sama dengan nilai yang diterima kolom status (ENUM / CHECK) di database.
   STATUS: {

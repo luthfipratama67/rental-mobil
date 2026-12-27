@@ -89,13 +89,10 @@ function formPesan(id) {
     return toast("Kendaraan sedang tidak tersedia untuk dipesan.", true);
   }
   const bus = jenisDari(k) === "bus";
-  const a = 1 + Math.floor(Math.random() * 9),
-    b = 1 + Math.floor(Math.random() * 9);
   F = {
     k,
     bus,
     kursi: new Map(),
-    captcha: a + b,
     dibuka: Date.now(),
     total: 0,
     jadwal: null,
@@ -155,7 +152,7 @@ function formPesan(id) {
         <option value="tunai">Tunai saat penjemputan</option>
       </select>
       <input name="website" tabindex="-1" autocomplete="off" class="absolute -left-[9999px]" aria-hidden="true">
-        ${f(`Verifikasi anti-bot: ${a} + ${b} = ?`, '<input class="input" name="captcha" required inputmode="numeric">')}
+        ${f('Verifikasi anti-bot: <span id="soal">memuat...</span> = ?', '<input class="input" name="captcha" required inputmode="numeric">')}
       </fieldset>
       <div class="rounded-2xl bg-slate-950 p-4 sm:p-5 text-white">
         <p id="rincian" class="text-sm text-slate-400">Lengkapi perjalanan untuk melihat biaya.</p>
@@ -167,6 +164,19 @@ function formPesan(id) {
   $("#formPesan").addEventListener("input", hitung);
   $("#formPesan").addEventListener("submit", kirim);
   if (bus && jadwal.length) pasangPilihanBus();
+  muatCaptcha();
+}
+
+// Soal anti-bot dibuat dan diperiksa oleh server
+async function muatCaptcha() {
+  try {
+    const c = await api("captcha");
+    F.captchaId = c.id;
+    const soal = $("#soal");
+    if (soal) soal.textContent = c.soal;
+  } catch (e) {
+    toast(e.message, true);
+  }
 }
 
 function pasangPilihanBus() {
@@ -373,9 +383,6 @@ async function kirim(e) {
   if (v.website || Date.now() - F.dibuka < 3000)
     return toast("Pengiriman terlalu cepat, coba lagi.", true);
 
-  if (Number(v.captcha) !== F.captcha)
-    return toast("Jawaban verifikasi salah.", true);
-
   if (
     Date.now() -
       Number(localStorage.getItem("pesanTerakhir") || 0) <
@@ -445,6 +452,10 @@ async function kirim(e) {
         : [],
 
       metode_pembayaran: v.metode,
+
+      captcha_id: F.captchaId,
+      captcha: v.captcha,
+      website: v.website,
     };
 
     // Kirim seluruh pemesanan melalui satu transaksi backend.
@@ -476,6 +487,9 @@ async function kirim(e) {
     }
   } catch (err) {
     toast(err.message || "Gagal membuat pesanan.", true);
+    // Soal hanya bisa dipakai sekali
+    form.captcha.value = "";
+    muatCaptcha();
   } finally {
     tombol.disabled = false;
     tombol.textContent = "Checkout";
@@ -579,7 +593,9 @@ async function tiket(kode, wa) {
           </p>
 
           ${
-            b.bukti_pembayaran
+            b.status_pembayaran === "ditolak"
+              ? '<p class="mt-1 text-sm font-bold text-rose-700">Bukti sebelumnya ditolak. Silakan unggah ulang.</p>'
+              : b.bukti_pembayaran
               ? '<p class="mt-1 text-sm font-bold text-emerald-700">Bukti sudah diunggah dan menunggu verifikasi.</p>'
               : ""
           }
@@ -590,7 +606,7 @@ async function tiket(kode, wa) {
             accept="image/jpeg,image/png,image/webp"
             class="mt-3 w-full text-sm"
             aria-label="Bukti pembayaran"
-            ${b.bukti_pembayaran ? "disabled" : ""}
+            ${b.bukti_pembayaran && b.status_pembayaran !== "ditolak" ? "disabled" : ""}
           >
         </div>
         `
@@ -662,7 +678,7 @@ $("#batal-pesanan")?.addEventListener("click", async () => {
       nomor_whatsapp: c.nomor_whatsapp,
     });
 
-    toast(hasilBatal.pesan || "Pesanan berhasil dibatalkan.");
+    toast(hasilBatal?.pesan || "Pesanan berhasil dibatalkan.");
     await tiket(p.kode_booking, c.nomor_whatsapp);
   } catch (err) {
     toast(err.message || "Gagal membatalkan pesanan.", true);
