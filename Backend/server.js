@@ -119,7 +119,10 @@ function periksaPemesan({ pelanggan, lokasi_jemput, tujuan }) {
   if (!/^\d{16}$/.test(teks(pelanggan?.nomor_ktp)))
     return "Nomor KTP harus 16 digit angka.";
   if (!/^628\d{7,12}$/.test(wa)) return "Nomor WhatsApp tidak valid.";
-  if (email && (email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
+  if (
+    email &&
+    (email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+  )
     return "Format email tidak valid.";
   if (teks(lokasi_jemput).length > 100 || teks(tujuan).length > 100)
     return "Lokasi maksimal 100 karakter.";
