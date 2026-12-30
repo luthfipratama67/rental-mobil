@@ -664,13 +664,7 @@ Status: ${p.status_pemesanan}`,
   $("#cetak").onclick = () => window.print();
 
 $("#batal-pesanan")?.addEventListener("click", async () => {
-  if (
-    !confirm(
-      "Yakin ingin membatalkan pesanan ini? Kursi bus akan kembali tersedia jika pesanan berhasil dibatalkan.",
-    )
-  ) {
-    return;
-  }
+  if (!(await konfirmasiBatal())) return;
 
   try {
     const hasilBatal = await api("tiket/batal", "POST", {
@@ -710,6 +704,33 @@ $("#batal-pesanan")?.addEventListener("click", async () => {
   });
 }
 
+
+// Dialog sendiri, ditumpuk di atas tiket (modal() akan menutup tiket)
+function konfirmasiBatal() {
+  return new Promise((resolve) => {
+    const el = document.createElement("div");
+    el.className =
+      "no-print fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 p-4 animate-pudar";
+    el.innerHTML = `
+      <div role="alertdialog" aria-modal="true" class="w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl animate-muncul">
+        <h3 class="text-xl font-extrabold">Batalkan pesanan?</h3>
+        <p class="mt-2 text-sm text-slate-500">Pesanan yang sudah dibatalkan tidak bisa diaktifkan lagi.</p>
+        <div class="mt-6 grid grid-cols-2 gap-3">
+          <button type="button" class="btn btn-garis" data-jawab="tidak">Kembali</button>
+          <button type="button" class="btn bg-rose-600 text-white" data-jawab="ya">Ya, batalkan</button>
+        </div>
+      </div>`;
+
+    el.addEventListener("click", (e) => {
+      const tombol = e.target.closest("[data-jawab]");
+      if (!tombol) return;
+      el.remove();
+      resolve(tombol.dataset.jawab === "ya");
+    });
+
+    document.body.appendChild(el);
+  });
+}
 
 document.addEventListener("click", (e) => {
   const t = e.target.closest(
